@@ -8,3 +8,7 @@ dist/
 .env.*
 *.pem
 *.key
+
+# Python bytecode from the image scripts
+__pycache__/
+*.pyc
