@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Odoo POS Demo Loader",
+  "version": "1.0.0",
+  "description": "Load the odoo-pos-dev-demo records into a running Odoo (runbot or localhost) without installing the addons.",
+  "minimum_chrome_version": "102",
+  "permissions": ["activeTab", "scripting", "declarativeContent", "storage"],
+  "background": {
+    "service_worker": "service_worker.js"
+  },
+  "action": {
+    "default_title": "Odoo POS Demo Loader",
+    "default_popup": "popup.html"
+  }
+}

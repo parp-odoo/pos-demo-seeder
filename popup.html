@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Odoo POS Demo Loader</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <header>
+        <h1>Odoo POS Demo Loader</h1>
+        <div id="session" class="muted">Connecting…</div>
+    </header>
+
+    <div id="blocked" class="banner error" hidden></div>
+
+    <main id="main" hidden>
+        <section id="groups"></section>
+
+        <details id="settings">
+            <summary>Settings</summary>
+            <label>Scope
+                <select id="scope">
+                    <option value="demo">Demo configs, as the addons do</option>
+                    <option value="all">All POS configs in the current company</option>
+                </select>
+            </label>
+            <label>Printer IP / proxy
+                <input id="printerIp" type="text" placeholder="pos.stva.ovh/test-p">
+            </label>
+            <label>Receipt printer name
+                <input id="receiptPrinterName" type="text" placeholder="Test-P Receipt">
+            </label>
+            <label>Preparation printer name
+                <input id="prepPrinterName" type="text" placeholder="Test-P Preparation">
+            </label>
+        </details>
+
+        <button id="load" type="button" disabled>Load 0 selected</button>
+    </main>
+
+    <ol id="log" hidden></ol>
+
+    <script type="module" src="popup.js"></script>
+</body>
+</html>
