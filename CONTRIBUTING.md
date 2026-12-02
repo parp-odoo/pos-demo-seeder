@@ -33,8 +33,43 @@ Thanks for helping. Bug reports, new demo records and fixes are all welcome.
 
 ## Adding a demo record
 
-See [Adding a record](README.md#adding-a-record) in the README: one `Recipe` subclass
-in `page/recipes/<addon>.js`.
+Add a `Recipe` subclass to `page/recipes/<addon>.js` and list it in that file's
+`recipes` export:
+
+```js
+class MyRecord extends Recipe {
+    static id = 'my_record';               // unique, saved in the popup selection
+    static label = 'Short label';
+    static description = 'One line shown under the label.';
+    static modules = ['point_of_sale'];    // must already be installed
+    // static anyModule = ['a', 'b'];      // at least one must be installed
+    // static install = ['pos_x'];         // installed when the record is loaded
+    // static settings = ['myKey'];        // popup fields (data-setting) that must be filled
+
+    async run() {
+        const { ctx, odoo, opts } = this;  // LoadContext, OdooClient, credentials
+        if (!(await odoo.hasField('pos.config', 'my_field'))) {
+            ctx.skip('pos.config.my_field does not exist in this version.');
+            return;
+        }
+        const id = await odoo.ref('point_of_sale.pos_config_main');
+        await odoo.write('pos.config', [id], { my_field: true });
+        ctx.ok('Done.');
+    }
+}
+```
+
+- `this.odoo` (`OdooClient`): `ref`, `refs`, `search`, `searchRead`, `read`, `create`,
+  `write`, `call`, `fields`, `hasField`, `pickField`, `hasModel`, `withCompany`.
+- `this.ctx` (`LoadContext`): `info`, `ok`, `warn`, `skip`, `error`, `configsFor`,
+  `findConfig`, `findRecord`, `upsert`, `knownValues`, `writeIfFields`, `withCompany`.
+- `this.printers` and `this.payments` for the shared printer and payment setup.
+
+Keep the record idempotent (find it first, then update or create). A new addon file
+exports `group` (the addon name), `title` (the popup section header) and `recipes`,
+and goes in `page/recipes/index.js`. A new setting needs an input with
+`data-setting="<key>"` in `popup/popup.html` and, if required, a label in
+`SETTING_LABELS` in `page/loader.js`.
 
 ## Regenerating images
 
