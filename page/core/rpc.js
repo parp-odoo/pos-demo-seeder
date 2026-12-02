@@ -115,7 +115,7 @@ export class OdooClient {
         const cache = this._caches.fields;
         if (!cache.has(model)) {
             cache.set(model, await this.call(model, 'fields_get', [], {
-                attributes: ['type', 'relation', 'string'],
+                attributes: ['type', 'relation', 'string', 'selection', 'store'],
             }));
         }
         return cache.get(model);
@@ -128,6 +128,18 @@ export class OdooClient {
     async pickField(model, names) {
         const fields = await this.fields(model);
         return names.find((name) => fields[name]) || null;
+    }
+
+    /** True when the selection field exists and offers value (selections can differ per installed module). */
+    async selectionHas(model, name, value) {
+        const field = (await this.fields(model))[name];
+        return Boolean(field && (field.selection || []).some(([key]) => key === value));
+    }
+
+    /** True when the field exists and is stored (a computed field without store ignores writes). */
+    async isStored(model, name) {
+        const field = (await this.fields(model))[name];
+        return Boolean(field && field.store !== false);
     }
 
     async hasModel(model) {

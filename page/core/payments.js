@@ -32,12 +32,29 @@ export class Payments {
         return copyId;
     }
 
+    /**
+     * Values that mark a payment method as online: is_online_payment up to
+     * saas-19.4, type = 'online' (a stored selection) on master. Null if neither.
+     */
+    async onlineValues() {
+        const { odoo } = this.ctx;
+        if (await odoo.hasField('pos.payment.method', 'is_online_payment')) {
+            return { is_online_payment: true };
+        }
+        if (await odoo.isStored('pos.payment.method', 'type')
+            && await odoo.selectionHas('pos.payment.method', 'type', 'online')) {
+            return { type: 'online' };
+        }
+        return null;
+    }
+
     /** Link the "Demo Online" payment method (created if needed) to configIds, per company. */
-    async attachDemoOnline(configIds) { 
+    async attachDemoOnline(configIds) {
         const { ctx } = this;
         const { odoo } = ctx;
-        if (!(await odoo.hasField('pos.payment.method', 'is_online_payment'))) {
-            ctx.skip('pos.payment.method.is_online_payment does not exist.');
+        const online = await this.onlineValues();
+        if (!online) {
+            ctx.skip('pos.payment.method has neither is_online_payment nor an online type.');
             return;
         }
         if (!configIds.length) {
@@ -48,7 +65,9 @@ export class Payments {
         const companyIds = [...new Set(configs.map((config) => m2oId(config.company_id)))];
         for (const companyId of companyIds) {
             const ids = configs.filter((config) => m2oId(config.company_id) === companyId).map((config) => config.id);
+            const onlineDomain = Object.entries(online).map(([field, value]) => [field, '=', value]);
             let [methodId] = await odoo.search('pos.payment.method', [
+                ...onlineDomain,
                 ['name', 'in', ['Online Payment', 'Demo Online']],
                 ['company_id', '=', companyId],
             ], { limit: 1 });
@@ -63,7 +82,7 @@ export class Payments {
                 methodId = await odoo.create('pos.payment.method', {
                     name: 'Demo Online',
                     company_id: companyId,
-                    is_online_payment: true,
+                    ...online,
                     online_payment_provider_ids: [[4, providerId]],
                 });
                 ctx.ok(`Created payment method "Demo Online" (id ${methodId}).`);

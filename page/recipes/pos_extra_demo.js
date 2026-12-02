@@ -35,6 +35,7 @@ class ReceiptPrinter extends Recipe {
     static label = 'Receipt printer on the shops';
     static description = 'Epson ePOS receipt printer with cash drawer, linked to Furniture, Clothes and Bakery shops.';
     static modules = ['point_of_sale'];
+    static optionalInstall = ['pos_epson_printer']; // Epson printers up to saas-18.4
 
     async run() {
         await this.printers.attachReceipt(await this.ctx.configsFor(XMLIDS.demoShopConfigs));

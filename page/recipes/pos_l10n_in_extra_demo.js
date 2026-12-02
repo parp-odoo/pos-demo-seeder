@@ -14,6 +14,7 @@ class IndianShops extends Recipe {
     static description = 'IN Furniture Shop, IN Restaurant and IN Kiosk in the Indian demo company, with printers, a preparation display and Demo Online.';
     static modules = [];
     static install = ['l10n_in_pos', 'pos_restaurant', 'pos_self_order'];
+    static optionalInstall = ['pos_epson_printer']; // Epson printers up to saas-18.4
 
     async run() {
         const india = await IndianCompany.open(this.ctx);
@@ -63,8 +64,7 @@ class RazorpayTerminal extends Recipe {
         const india = await IndianCompany.open(this.ctx);
         if (!india) return;
         const { opts } = this;
-        await india.upsertTerminal('Demo Razorpay', {
-            payment_provider: 'razorpay',
+        await india.upsertTerminal('Demo Razorpay', 'razorpay', {
             razorpay_username: opts.razorpayUsername,
             razorpay_tid: opts.razorpayTid,
             razorpay_api_key: opts.razorpayApiKey,
@@ -86,8 +86,7 @@ class PineLabsTerminal extends Recipe {
         const india = await IndianCompany.open(this.ctx);
         if (!india) return;
         const { opts } = this;
-        await india.upsertTerminal('Demo Pine Labs', {
-            payment_provider: 'pine_labs',
+        await india.upsertTerminal('Demo Pine Labs', 'pine_labs', {
             pine_labs_merchant: opts.pineLabsMerchant,
             pine_labs_store: opts.pineLabsStore,
             pine_labs_client: opts.pineLabsClient,

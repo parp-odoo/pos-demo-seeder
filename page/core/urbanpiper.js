@@ -1,5 +1,10 @@
 // UrbanPiper store setup shared by pos_up_extra_demo and pos_up_in_extra_demo.
 // Credentials come from the popup settings (the addons read them from .env).
+// Two shapes:
+//  - master: one pos.urbanpiper.store per config, holding the credentials;
+//  - 18.0 to saas-19.4: the store lives on pos.config (module_pos_urban_piper,
+//    urbanpiper_store_identifier, urbanpiper_delivery_provider_ids), the
+//    credentials on res.company (saas-18.2+) or in system parameters (18.0).
 import { isLocalUrl } from '../../allowlist.js';
 import { m2oId } from './rpc.js';
 
@@ -47,14 +52,27 @@ export class UrbanPiper {
             ctx.skip(`UrbanPiper store "${name}": store id, username or API key is empty in Credentials.`);
             return;
         }
-        const [config] = await ctx.odoo.read('pos.config', [configId], ['company_id', 'urbanpiper_store_id']);
-        const companyId = m2oId(config.company_id);
-        const companyCtx = ctx.withCompany(companyId);
+        const [config] = await ctx.odoo.read('pos.config', [configId], ['company_id']);
+        const companyCtx = ctx.withCompany(m2oId(config.company_id));
+        if (await companyCtx.odoo.hasModel('pos.urbanpiper.store')) {
+            await this.upsertStoreRecord(companyCtx, configId, { storeId, username, apiKey, providerIds, name, city });
+        } else if (await companyCtx.odoo.hasField('pos.config', 'urbanpiper_store_identifier')) {
+            await this.writeCredentials(companyCtx, username, apiKey);
+            await this.writeConfigStore(companyCtx, configId, { storeId, providerIds, name });
+        } else {
+            ctx.skip('pos_urban_piper has neither pos.urbanpiper.store nor pos.config.urbanpiper_store_identifier.');
+        }
+    }
+
+    /** master: the pos.urbanpiper.store record of the config. */
+    async upsertStoreRecord(companyCtx, configId, { storeId, username, apiKey, providerIds, name, city }) {
+        const { odoo } = companyCtx;
+        const [config] = await odoo.read('pos.config', [configId], ['urbanpiper_store_id']);
         const recordId = m2oId(config.urbanpiper_store_id);
-        const known = await this.existingProviderIds(companyCtx.odoo, recordId);
-        await companyCtx.upsert('pos.urbanpiper.store', recordId, {
+        const known = await this.existingProviderIds(odoo, recordId);
+        const values = await companyCtx.knownValues('pos.urbanpiper.store', {
             config_id: configId,
-            company_id: companyId,
+            company_id: odoo.companyId,
             name,
             city,
             store_identifier: storeId,
@@ -62,9 +80,38 @@ export class UrbanPiper {
             urbanpiper_apikey: apiKey,
             is_webhook_register: true,
             use_test_mode: true,
-            aggregator_lines: providerIds
-                .filter((id) => !known.includes(id))
-                .map((id) => [0, 0, { delivery_provider_id: id }]),
-        }, `UrbanPiper store "${name}"`);
+        });
+        values.aggregator_lines = providerIds
+            .filter((id) => !known.includes(id))
+            .map((id) => [0, 0, { delivery_provider_id: id }]);
+        await companyCtx.upsert('pos.urbanpiper.store', recordId, values, `UrbanPiper store "${name}"`);
+    }
+
+    /** 18.0 to saas-19.4: credentials per company, or global system parameters on 18.0. */
+    async writeCredentials(companyCtx, username, apiKey) {
+        const { odoo } = companyCtx;
+        if (await odoo.hasField('res.company', 'pos_urbanpiper_username')) {
+            await odoo.write('res.company', [odoo.companyId], {
+                pos_urbanpiper_username: username,
+                pos_urbanpiper_apikey: apiKey,
+            });
+            companyCtx.info(`UrbanPiper credentials set on company ${odoo.companyId}.`);
+        } else {
+            await odoo.setParam('pos_urban_piper.urbanpiper_username', username);
+            await odoo.setParam('pos_urban_piper.urbanpiper_apikey', apiKey);
+            companyCtx.info('UrbanPiper credentials set in the system parameters.');
+        }
+    }
+
+    /** 18.0 to saas-19.4: the store identifier and providers on the config itself. */
+    async writeConfigStore(companyCtx, configId, { storeId, providerIds, name }) {
+        const written = await companyCtx.writeIfFields('pos.config', [configId], {
+            module_pos_urban_piper: true,
+            urbanpiper_store_identifier: storeId,
+            urbanpiper_delivery_provider_ids: providerIds.map((id) => [4, id]),
+        });
+        if (written.urbanpiper_store_identifier) {
+            companyCtx.ok(`UrbanPiper store "${name}" (${storeId}) set on ${await companyCtx.configNames([configId])}.`);
+        }
     }
 }

@@ -1,7 +1,10 @@
 // Receipt and preparation printers, with the field names of each version:
-// pos.printer.printer_ip or epson_printer_ip, use_type, use_cashdrawer;
-// pos.config.receipt_printer_ids (18.0: epson_printer_ip on the config);
-// preparation_printer_ids + use_order_printer, or printer_ids + is_order_printer.
+//  - pos.printer: printer_ip (saas-19.2+) or epson_printer_ip; use_type
+//    (saas-19.2+); use_cashdrawer (saas-19.4+, else pos.config.iface_cashdrawer);
+//    printer_type 'epson_epos' needs pos_epson_printer up to saas-18.4.
+//  - pos.config: receipt_printer_ids (saas-19.2+, else epson_printer_ip on the
+//    config); preparation_printer_ids + use_order_printer (saas-19.2+), else
+//    printer_ids + is_order_printer.
 import { XMLIDS } from './context.js';
 
 export class Printers {
@@ -16,10 +19,10 @@ export class Printers {
         const model = 'pos.printer';
         const fields = await odoo.fields(model);
         const values = { name };
-        if (fields.printer_type) {
+        if (await odoo.selectionHas(model, 'printer_type', 'epson_epos')) {
             values.printer_type = 'epson_epos';
         } else {
-            ctx.skip('pos.printer.printer_type does not exist in this version.');
+            ctx.skip('pos.printer.printer_type has no Epson option here (pos_epson_printer is not installed).');
         }
         const ipField = await odoo.pickField(model, ['printer_ip', 'epson_printer_ip']);
         if (ipField) {
@@ -32,12 +35,8 @@ export class Printers {
         } else if (useType === 'receipt') {
             ctx.skip('pos.printer.use_type does not exist in this version.');
         }
-        if (cashdrawer) {
-            if (fields.use_cashdrawer) {
-                values.use_cashdrawer = true;
-            } else {
-                ctx.skip('pos.printer.use_cashdrawer does not exist in this version.');
-            }
+        if (cashdrawer && fields.use_cashdrawer) {
+            values.use_cashdrawer = true;
         }
         if (categoryIds) {
             values.product_categories_ids = [[6, 0, categoryIds]];
@@ -59,6 +58,10 @@ export class Printers {
             return;
         }
         const configFields = await odoo.fields('pos.config');
+        // Older versions keep the cash drawer on the config, not on the printer.
+        const drawer = !(await odoo.hasField('pos.printer', 'use_cashdrawer')) && configFields.iface_cashdrawer
+            ? { iface_cashdrawer: true }
+            : {};
         if (configFields.receipt_printer_ids) {
             const printerId = await this.upsertPrinter({
                 xmlid: 'pos_extra_demo.receipt_printer_001',
@@ -66,15 +69,15 @@ export class Printers {
                 useType: 'receipt',
                 cashdrawer: true,
             });
-            await odoo.write('pos.config', configIds, { receipt_printer_ids: [[4, printerId]] });
+            await odoo.write('pos.config', configIds, { receipt_printer_ids: [[4, printerId]], ...drawer });
             ctx.ok(`Receipt printer linked to ${await ctx.configNames(configIds)}.`);
         } else if (configFields.epson_printer_ip) {
-            const values = { epson_printer_ip: opts.printerIp };
+            const values = { epson_printer_ip: opts.printerIp, ...drawer };
             if (configFields.other_devices) values.other_devices = true;
             await odoo.write('pos.config', configIds, values);
             ctx.ok(`pos.config has no receipt_printer_ids; set epson_printer_ip = ${opts.printerIp} on ${await ctx.configNames(configIds)}.`);
         } else {
-            ctx.skip('pos.config has neither receipt_printer_ids nor epson_printer_ip; receipt printer skipped.');
+            ctx.skip('pos.config has neither receipt_printer_ids nor epson_printer_ip (install pos_epson_printer); receipt printer skipped.');
         }
     }
 

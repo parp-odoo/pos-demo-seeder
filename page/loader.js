@@ -52,7 +52,7 @@ export class DemoLoader {
      */
     async availability(odoo) {
         const names = [...new Set(RECIPES.flatMap(({ Recipe }) => [
-            ...Recipe.modules, ...(Recipe.anyModule || []), ...Recipe.install,
+            ...Recipe.modules, ...(Recipe.anyModule || []), ...Recipe.install, ...Recipe.optionalInstall,
         ]))];
         const states = await odoo.moduleStates(names);
         const installed = new Set([...states].filter(([, state]) => state === 'installed').map(([name]) => name));
@@ -66,6 +66,11 @@ export class DemoLoader {
             for (const name of toInstall) {
                 if (!states.has(name) || states.get(name) === 'uninstallable') {
                     missing.push(`${name} (not in this database)`);
+                }
+            }
+            for (const name of Recipe.optionalInstall) {
+                if (states.has(name) && !['installed', 'uninstallable'].includes(states.get(name))) {
+                    toInstall.push(name);
                 }
             }
             return { ...describe(entry), available: missing.length === 0, missing, toInstall };

@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Works from 17.0 to master: each record checks the fields of the running
+  version and skips, with a log line, what that version does not have.
+- Demo Online uses `type = 'online'` on master (no `is_online_payment`).
+- Razorpay and Pine Labs set `payment_provider` (saas-19.4+) or
+  `use_payment_terminal`; `type` is only written where it is stored.
+- UrbanPiper before master: the store goes on the POS configuration and the
+  credentials on the company (or in system parameters on 18.0).
+- Printers: the Epson type is only set when offered; `pos_epson_printer` is
+  installed where it still exists (up to saas-18.4); the cash drawer falls
+  back to `iface_cashdrawer` on the configuration.
+- IN Company shops skips cleanly on 17.0, which has no onboarding scenarios.
+
 ## [1.3.0] - 2026-12-02
 
 First public release.

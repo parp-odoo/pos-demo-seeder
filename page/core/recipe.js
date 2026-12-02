@@ -15,6 +15,8 @@ export class Recipe {
     static anyModule = null;
     /** Modules installed when the record is loaded. */
     static install = [];
+    /** Modules installed when the record is loaded, if this version has them (ignored otherwise). */
+    static optionalInstall = [];
     /** Popup settings (data-setting keys) that must be filled in. */
     static settings = [];
 

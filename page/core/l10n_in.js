@@ -38,7 +38,14 @@ export class IndianCompany {
             ctx.info(`POS "${name}" already exists (id ${existing}).`);
             return { id: existing, created: false };
         }
-        const result = await odoo.call('pos.config', scenario, []);
+        let result;
+        try {
+            result = await odoo.call('pos.config', scenario, []);
+        } catch (error) {
+            // The onboarding scenarios exist from 18.0 on.
+            ctx.skip(`pos.config.${scenario} is not available here: ${error.message}`);
+            return { id: false, created: false };
+        }
         let id = result && result.config_id;
         if (!id) {
             [id] = await odoo.search('pos.config', [['name', '=', createdName], ['company_id', '=', odoo.companyId]], {
@@ -68,8 +75,11 @@ export class IndianCompany {
             `preparation display "${name}"`);
     }
 
-    /** Create or update a payment terminal method and link it to the IN configs. */
-    async upsertTerminal(name, values) {
+    /**
+     * Create or update a payment terminal method and link it to the IN configs.
+     * provider goes to payment_provider (saas-19.4+) or use_payment_terminal.
+     */
+    async upsertTerminal(name, provider, values) {
         const { ctx, odoo } = this;
         const configIds = await odoo.search('pos.config', [['name', 'in', IN_CONFIGS], ['company_id', '=', odoo.companyId]]);
         if (!configIds.length) {
@@ -82,14 +92,26 @@ export class IndianCompany {
         if (!journalId) {
             throw new Error('No bank journal in the IN company. Install the chart of accounts or create a bank journal.');
         }
+        const providerField = await odoo.pickField('pos.payment.method', ['payment_provider', 'use_payment_terminal']);
+        if (!providerField || !(await odoo.selectionHas('pos.payment.method', providerField, provider))) {
+            ctx.skip(`pos.payment.method offers no "${provider}" terminal in this database.`);
+            return;
+        }
         const known = await ctx.knownValues('pos.payment.method', {
             name,
-            type: 'bank',
             company_id: odoo.companyId,
             journal_id: journalId,
-            payment_method_type: 'terminal',
+            [providerField]: provider,
             ...values,
         });
+        // type is computed from the journal until master, where it is a stored selection.
+        if (await odoo.isStored('pos.payment.method', 'type')) {
+            known.type = 'bank';
+        }
+        // payment_method_type exists from 18.0 on.
+        if (await odoo.selectionHas('pos.payment.method', 'payment_method_type', 'terminal')) {
+            known.payment_method_type = 'terminal';
+        }
         const [existing] = await odoo.search('pos.payment.method', [
             ['name', '=', name], ['company_id', '=', odoo.companyId],
         ], { limit: 1 });

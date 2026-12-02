@@ -10,6 +10,7 @@ class PreparationPrinter extends Recipe {
     static label = 'Preparation printer on Restaurant and Bar';
     static description = 'Food, drinks, cocktails and soft drinks; the receipt printer is linked too, as the addon does.';
     static modules = ['pos_restaurant'];
+    static optionalInstall = ['pos_epson_printer']; // Epson printers up to saas-18.4
 
     async run() {
         const configIds = await this.ctx.configsFor(XMLIDS.restaurantConfigs);
@@ -80,6 +81,7 @@ class KioskPrinters extends Recipe {
     static label = 'Printers on Kiosk';
     static description = 'Link the receipt and preparation printers to the "Kiosk" config.';
     static modules = ['pos_self_order', 'pos_restaurant'];
+    static optionalInstall = ['pos_epson_printer']; // Epson printers up to saas-18.4
 
     async run() {
         const kioskIds = await this.ctx.findConfigs('Kiosk');
