@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' manifest.json | head -n 1)
-out="dist/odoo-pos-demo-loader-${version}.zip"
+out="dist/pos-demo-seeder-${version}.zip"
 mkdir -p dist
 rm -f "$out"
 zip -q -r "$out" manifest.json service_worker.js allowlist.js icons popup page LICENSE

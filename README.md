@@ -16,7 +16,7 @@ popup shows what was created, updated or skipped. Reload the tab afterwards.
 2. Turn on **Developer mode** (top right).
 3. Click **Load unpacked** and pick this repository folder.
 
-`npm run pack` (or `sh scripts/pack.sh`) builds `dist/odoo-pos-demo-loader-<version>.zip`
+`npm run pack` (or `sh scripts/pack.sh`) builds `dist/pos-demo-seeder-<version>.zip`
 with the extension files only.
 
 ## Layout

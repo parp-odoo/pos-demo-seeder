@@ -1,5 +1,5 @@
 {
-  "name": "odoo-pos-demo-loader",
+  "name": "pos-demo-seeder",
   "version": "1.2.0",
   "private": true,
   "description": "Chrome extension that loads the odoo-pos-dev-demo records into a running Odoo (runbot or localhost).",
