@@ -1,23 +1,43 @@
-# Odoo POS Demo Loader
+# pos-demo-seeder
 
-A Chrome extension (Manifest V3) that loads the same demo records as the addons in
+Load Odoo POS demo data into any runbot or local Odoo in one click, no addons to install.
+
+[![CI](https://github.com/parp-odoo/pos-demo-seeder/actions/workflows/ci.yml/badge.svg)](https://github.com/parp-odoo/pos-demo-seeder/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/parp-odoo/pos-demo-seeder)](https://github.com/parp-odoo/pos-demo-seeder/releases/latest)
+[![License: LGPL-3.0](https://img.shields.io/badge/license-LGPL--3.0-blue)](LICENSE)
+
+<p align="center"><img src="docs/demo.gif" alt="pos-demo-seeder demo: open a section, switch records, load them and read the log" width="404"></p>
+
+```sh
+git clone https://github.com/parp-odoo/pos-demo-seeder.git
+```
+
+Then in Chrome: `chrome://extensions` → turn on **Developer mode** → **Load unpacked** →
+pick the `pos-demo-seeder` folder.
+
+## What it does
+
+A Chrome extension (Manifest V3, shown in Chrome as "Odoo POS Demo Loader") that loads
+the same demo records as the addons in
 [parp-odoo/odoo-pos-dev-demo](https://github.com/parp-odoo/odoo-pos-dev-demo) into an
 Odoo that is already running (a runbot build or a local server), **without installing
 those addons on the server**.
 
 Open an Odoo tab and click the toolbar icon. Each addon is a collapsible section (all
 closed when the popup opens), with a toggle per record and a toggle for the whole
-section. Press **Load N selected**: the
-popup shows what was created, updated or skipped. Reload the tab afterwards.
+section. Press **Load N selected**: the popup shows what was created, updated or
+skipped. Reload the tab afterwards.
 
-## Install
+The icon is coloured only on tabs where the extension can run (localhost and runbot)
+and grey everywhere else.
 
-1. Open `chrome://extensions`.
-2. Turn on **Developer mode** (top right).
-3. Click **Load unpacked** and pick this repository folder.
+## Other ways to install
 
-`npm run pack` (or `sh scripts/pack.sh`) builds `dist/pos-demo-seeder-<version>.zip`
-with the extension files only.
+- **Release zip:** download `pos-demo-seeder-<version>.zip` from the
+  [latest release](https://github.com/parp-odoo/pos-demo-seeder/releases/latest), unzip
+  it, then **Load unpacked** on the unzipped folder.
+- **Build the zip yourself:** `npm run pack` writes `dist/pos-demo-seeder-<version>.zip`
+  with the extension files only.
 
 ## Layout
 
@@ -44,6 +64,14 @@ page/                    ES modules imported into the tab
   core/urbanpiper.js     UrbanPiper (stores, parameters)
   recipes/index.js       recipe groups, in popup order
   recipes/<addon>.js     one file per addon, one Recipe subclass per record
+scripts/
+  check.mjs              static checks run by CI (npm run check)
+  pack.sh                release zip (npm run pack)
+  make_icons.py          toolbar icons
+  make_social_preview.py docs/social-preview.png
+  demo/                  records docs/demo.gif with fake data (npm run demo-gif)
+docs/                    demo GIF and social preview image
+.github/                 CI workflow, issue and pull request templates
 ```
 
 ## How it works
@@ -185,6 +213,13 @@ and goes in `page/recipes/index.js`. A new setting needs an input with
   need their Python overrides on the server.
 - The UrbanPiper "Quick Order" debug button of `pos_up_extra_demo`: it is POS frontend
   code plus a server method.
+
+## Contributing
+
+Bug reports, new demo records and fixes are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+`npm run check` runs the same static checks as CI. Questions go to
+[Discussions](https://github.com/parp-odoo/pos-demo-seeder/discussions), security
+problems to [SECURITY.md](SECURITY.md).
 
 ## License
 

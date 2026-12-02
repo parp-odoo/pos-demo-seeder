@@ -1,0 +1,43 @@
+name: Bug report
+description: A record fails, is duplicated, or the popup misbehaves.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Extension version
+      description: From chrome://extensions (for example 1.3.0).
+    validations:
+      required: true
+  - type: input
+    id: odoo
+    attributes:
+      label: Odoo version and host
+      description: The version shown in the popup header, and runbot or localhost. No private hostnames.
+      placeholder: saas~19.1, runbot
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Chrome version and OS
+      placeholder: Chrome 156, Ubuntu 24.04
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Which records were switched on, what you clicked.
+      placeholder: |
+        1. Open a runbot build logged in as admin
+        2. Switch on "Restaurant Demo" > "Printers on Kiosk"
+        3. Click Load
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Popup log
+      description: Copy the log lines shown in the popup. Remove any credentials.
+      render: text
+    validations:
+      required: true

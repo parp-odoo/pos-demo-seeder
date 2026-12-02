@@ -1,0 +1,16 @@
+name: New demo record or feature
+description: Ask for a record to load, or a change to the popup.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What should be loaded or changed?
+      description: For a new record, the addon it comes from in odoo-pos-dev-demo and the models and fields it touches.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it useful?
+      description: The test or demo scenario it unlocks.

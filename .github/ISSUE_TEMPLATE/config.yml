@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions
+    url: https://github.com/parp-odoo/pos-demo-seeder/discussions
+    about: Ask how to use the extension in Discussions.
+  - name: The demo addons
+    url: https://github.com/parp-odoo/odoo-pos-dev-demo
+    about: Problems with the server-side addons this extension mirrors.
