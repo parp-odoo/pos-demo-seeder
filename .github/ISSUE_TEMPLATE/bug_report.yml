@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: Extension version
-      description: From chrome://extensions (for example 1.4.0).
+      description: From chrome://extensions (for example 1.5.0).
     validations:
       required: true
   - type: input
