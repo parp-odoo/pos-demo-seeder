@@ -23,7 +23,8 @@ with the extension files only.
 
 ```
 manifest.json
-service_worker.js        enables the toolbar icon on allowed hosts only
+service_worker.js        enables the toolbar icon (coloured) on allowed hosts only
+icons/                   active (coloured) and disabled (grey) icons, from scripts/make_icons.py
 allowlist.js             allowed hosts (service worker, popup and page)
 popup/
   popup.html, popup.css  accordion UI and Credentials panel
@@ -98,8 +99,9 @@ The extension must only ever touch test databases.
 1. **No host permissions.** The manifest asks for `activeTab`, `scripting`,
    `declarativeContent` and `storage` only: no `host_permissions`, no
    `content_scripts`. Nothing runs until you click the icon.
-2. **Toolbar icon disabled elsewhere.** `service_worker.js` disables the action on
-   install and startup, then enables it with `declarativeContent` only on
+2. **Toolbar icon disabled elsewhere.** The icon is grey and disabled by default.
+   `service_worker.js` disables the action on install and startup, then enables it,
+   with the coloured icon, through `declarativeContent` only on
    `localhost`, `127.0.0.1`, `[::1]` and URLs matching
    `^https://[a-z0-9-]+\.runbot[0-9]*\.odoo\.com/`.
 3. **Popup check.** The popup checks the tab URL with `allowlist.js` (https required
