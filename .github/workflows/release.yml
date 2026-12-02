@@ -1,0 +1,44 @@
+name: Release
+
+# Push a tag vX.Y.Z (matching manifest.json) to publish a GitHub Release with
+# the packed extension zip and the CHANGELOG.md section of that version.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Static checks
+        run: npm run check
+      - name: Tag matches the manifest version
+        run: |
+          version=$(node -p "require('./manifest.json').version")
+          test "v$version" = "$GITHUB_REF_NAME" \
+            || { echo "Tag $GITHUB_REF_NAME does not match manifest.json version $version"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Pack the extension
+        run: sh scripts/pack.sh
+      - name: Release notes from CHANGELOG.md
+        run: |
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on && /^\[[^]]+\]: / { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "No CHANGELOG.md section for $VERSION"; exit 1; }
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "dist/pos-demo-seeder-$VERSION.zip" \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag

@@ -4,7 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-02
+
+### Added
+
+- Release workflow: pushing a `vX.Y.Z` tag publishes the GitHub Release with
+  the extension zip and this changelog section.
 
 ### Fixed
 
@@ -52,4 +57,5 @@ First public release.
 - `npm run check` static checks and a CI workflow; contributing guide, issue and pull
   request templates, security policy; demo GIF and social preview image.
 
+[1.4.0]: https://github.com/parp-odoo/pos-demo-seeder/releases/tag/v1.4.0
 [1.3.0]: https://github.com/parp-odoo/pos-demo-seeder/releases/tag/v1.3.0

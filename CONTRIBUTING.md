@@ -81,3 +81,12 @@ and goes in `page/recipes/index.js`. A new setting needs an input with
 
 Never relax the host allowlist or the demo-data check, and never commit real
 credentials. See [SECURITY.md](SECURITY.md).
+
+## Releasing
+
+1. Bump `version` in `manifest.json` and `package.json`.
+2. Move the changes into a `## [X.Y.Z] - YYYY-MM-DD` section of `CHANGELOG.md`.
+3. Commit `RELEASE vX.Y.Z`, then `git tag vX.Y.Z && git push origin main vX.Y.Z`.
+
+The Release workflow checks that the tag matches the manifest, packs the zip and
+publishes the GitHub Release with that changelog section as notes.
