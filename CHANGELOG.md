@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The **Indian UP Demo** group is gone: the UrbanPiper India store
+  (Test-P Ahmedabad) is set up automatically by **IN Company shops** and
+  **UrbanPiper stores (US)** once the Indian and UrbanPiper modules are both
+  installed and the UrbanPiper India credentials are filled in.
+
+### Fixed
+
+- IN Restaurant is created on runbot: when an onboarding scenario fails in the
+  IN company (pos_restaurant_appointment edits the main Restaurant config,
+  which has an open session), it is retried without demo data.
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

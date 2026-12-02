@@ -1,4 +1,4 @@
-// UrbanPiper store setup shared by pos_up_extra_demo and pos_up_in_extra_demo.
+// UrbanPiper store setup for the US stores and, automatically, the Indian store.
 // Credentials come from the popup settings (the addons read them from .env).
 // Two shapes:
 //  - master: one pos.urbanpiper.store per config, holding the credentials;
@@ -6,12 +6,49 @@
 //    urbanpiper_store_identifier, urbanpiper_delivery_provider_ids), the
 //    credentials on res.company (saas-18.2+) or in system parameters (18.0).
 import { isLocalUrl } from '../../allowlist.js';
+import { IndianCompany } from './l10n_in.js';
 import { m2oId } from './rpc.js';
 
 export class UrbanPiper {
     /** @param {import('./context.js').LoadContext} ctx */
     constructor(ctx) {
         this.ctx = ctx;
+    }
+
+    /**
+     * Test-P Ahmedabad on IN Restaurant (Zomato, Swiggy). Runs on its own after
+     * "IN Company shops" and "UrbanPiper stores (US)" once l10n_in_pos_urban_piper
+     * is installed (auto-installed with l10n_in and pos_urban_piper); silent
+     * otherwise, so loading either record in any order ends with the store.
+     */
+    static async configureIndiaStore(ctx) {
+        if (!ctx.installed.has('l10n_in_pos_urban_piper')) return;
+        const { opts } = ctx;
+        if (!opts.upInUsername || !opts.upInApiKey || !opts.upInStoreId) {
+            ctx.info('UrbanPiper India credentials are empty: no Indian UrbanPiper store.');
+            return;
+        }
+        const india = await IndianCompany.open(ctx);
+        if (!india) return;
+        const restaurant = await india.ctx.findConfig('IN Restaurant');
+        if (!restaurant) {
+            ctx.info('No "IN Restaurant" yet: the Indian UrbanPiper store comes with "IN Company shops".');
+            return;
+        }
+        const providerIds = await india.odoo.refs([
+            'pos_urban_piper.pos_delivery_provider_zomato',
+            'pos_urban_piper.pos_delivery_provider_swiggy',
+        ]);
+        const urbanPiper = new UrbanPiper(india.ctx);
+        await urbanPiper.setParams();
+        await urbanPiper.configureStore(restaurant, {
+            storeId: opts.upInStoreId,
+            username: opts.upInUsername,
+            apiKey: opts.upInApiKey,
+            providerIds,
+            name: 'Test-P Ahmedabad',
+            city: 'Ahmedabad',
+        });
     }
 
     /**

@@ -4,6 +4,7 @@ import { IndianCompany } from '../core/l10n_in.js';
 import { Payments } from '../core/payments.js';
 import { Printers } from '../core/printers.js';
 import { Recipe } from '../core/recipe.js';
+import { UrbanPiper } from '../core/urbanpiper.js';
 
 export const group = 'pos_l10n_in_extra_demo';
 export const title = 'Indian Demo'; // popup section header
@@ -11,7 +12,7 @@ export const title = 'Indian Demo'; // popup section header
 class IndianShops extends Recipe {
     static id = 'in_shops';
     static label = 'IN Company shops';
-    static description = 'IN Furniture Shop, IN Restaurant and IN Kiosk in the Indian demo company, with printers, a preparation display and Demo Online.';
+    static description = 'IN Furniture Shop, IN Restaurant and IN Kiosk in the Indian demo company, with printers, a preparation display and Demo Online; plus the UrbanPiper India store when UrbanPiper is installed.';
     static modules = [];
     static install = ['l10n_in_pos', 'pos_restaurant', 'pos_self_order'];
     static optionalInstall = ['pos_epson_printer']; // Epson printers up to saas-18.4
@@ -49,6 +50,7 @@ class IndianShops extends Recipe {
         } else {
             this.ctx.skip('Demo Online needs pos_online_payment and payment_demo.');
         }
+        await UrbanPiper.configureIndiaStore(this.ctx);
     }
 }
 

@@ -76,9 +76,9 @@ type, labelled with the record that uses it:
 | Sub-section | Fields | Used by |
 | --- | --- | --- |
 | Printers | Printer IP / proxy (`pos.stva.ovh/test-p`), receipt printer name (`Test-P Receipt`), preparation printer name (`Test-P Preparation`) | every printer record |
-| UrbanPiper webhook | ngrok URL, optional; sets `web.base.url` on a local server only, never on runbot | both UrbanPiper records |
+| UrbanPiper webhook | ngrok URL, optional; sets `web.base.url` on a local server only, never on runbot | every UrbanPiper store |
 | UrbanPiper US | username, API key, store ids for Restaurant and Furniture Shop | `up_us_stores` |
-| UrbanPiper India | username, API key, store id for IN Restaurant | `up_in_store` |
+| UrbanPiper India | username, API key, store id for IN Restaurant | set up automatically by `in_shops` and `up_us_stores` once the Indian and UrbanPiper modules are both installed |
 | Razorpay | username, device serial (TID), API key | `in_razorpay` |
 | Pine Labs | merchant, store, client, security token | `in_pine_labs` |
 

@@ -42,9 +42,19 @@ export class IndianCompany {
         try {
             result = await odoo.call('pos.config', scenario, []);
         } catch (error) {
-            // The onboarding scenarios exist from 18.0 on.
-            ctx.skip(`pos.config.${scenario} is not available here: ${error.message}`);
-            return { id: false, created: false };
+            // Some demo hooks of the scenario only work for the main company:
+            // pos_restaurant_appointment rewrites the main Restaurant config,
+            // which fails when it has an open session. A failed call is rolled
+            // back, so retry without the demo extras (config, floors and
+            // categories are still created; the shared demo products exist).
+            ctx.warn(`${scenario} failed (${error.message}); retrying without demo data.`);
+            try {
+                result = await odoo.call('pos.config', scenario, [], { with_demo_data: false });
+            } catch {
+                // 17.0 has no onboarding scenarios; 18.0 and the kiosk take no with_demo_data.
+                ctx.error(`${scenario} failed: ${error.message}`);
+                return { id: false, created: false };
+            }
         }
         let id = result && result.config_id;
         if (!id) {

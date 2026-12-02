@@ -15,7 +15,6 @@
         record('hr_employees', 'pos_hr_extra_demo', 'HR Demo', 'Employees by POS role', 'Supervised, Restrictive, Cashier and Manager.'),
         record('in_shops', 'pos_l10n_in_extra_demo', 'Indian Demo', 'IN Company shops', 'IN Furniture Shop, IN Restaurant and IN Kiosk.', { toInstall: ['l10n_in_pos'] }),
         record('up_us_stores', 'pos_up_extra_demo', 'UrbanPiper Demo', 'UrbanPiper stores (US)', 'Needs the UrbanPiper US credentials.', { toInstall: ['pos_urban_piper'], settings: ['upUsUsername'] }),
-        record('up_in_store', 'pos_up_in_extra_demo', 'Indian UP Demo', 'UrbanPiper store (India)', 'Needs the UrbanPiper India credentials.', { toInstall: ['l10n_in_pos_urban_piper'], settings: ['upInUsername'] }),
     ];
     const logs = [
         { level: 'header', message: 'Marc Demo is a POS user' },

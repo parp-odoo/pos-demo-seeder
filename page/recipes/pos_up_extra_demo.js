@@ -8,7 +8,7 @@ export const title = 'UrbanPiper Demo'; // popup section header
 class UrbanPiperUsStores extends Recipe {
     static id = 'up_us_stores';
     static label = 'UrbanPiper stores (US)';
-    static description = 'Test-P Restaurant on Restaurant (Uber Eats, DoorDash, Just Eat) and Test-P Store on Furniture Shop (Uber Eats, DoorDash), test mode. Needs the UrbanPiper US credentials.';
+    static description = 'Test-P Restaurant on Restaurant (Uber Eats, DoorDash, Just Eat) and Test-P Store on Furniture Shop (Uber Eats, DoorDash), test mode. Needs the UrbanPiper US credentials. With the Indian shops, also Test-P Ahmedabad on IN Restaurant.';
     static modules = ['pos_restaurant'];
     static install = ['pos_urban_piper'];
     static settings = ['upUsUsername', 'upUsApiKey'];
@@ -35,6 +35,7 @@ class UrbanPiperUsStores extends Recipe {
             providerIds: providerIds.slice(0, -1),
             name: 'Test-P Store',
         });
+        await UrbanPiper.configureIndiaStore(this.ctx);
     }
 }
 
