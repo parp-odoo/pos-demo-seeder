@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Odoo POS Demo Loader</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <header>
+        <h1>Odoo POS Demo Loader</h1>
+        <div id="session" class="muted">Connecting…</div>
+    </header>
+
+    <div id="blocked" class="banner error" hidden></div>
+
+    <main id="main" hidden>
+        <section id="groups"></section>
+
+        <!-- Every [data-setting] field is saved in chrome.storage.local and passed to run(). -->
+        <details id="credentials" class="panel">
+            <summary><span class="chevron"></span><span class="title">Credentials</span></summary>
+            <div class="body">
+                <p class="muted">Use test credentials only: they are kept in this browser profile (chrome.storage.local). Empty printer fields use the placeholder.</p>
+                <details class="panel sub">
+                    <summary><span class="chevron"></span><span class="title">Printers</span><span class="count">all printer records</span></summary>
+                    <div class="body">
+                        <label>Printer IP / proxy
+                            <input data-setting="printerIp" type="text" placeholder="pos.stva.ovh/test-p">
+                        </label>
+                        <label>Receipt printer name
+                            <input data-setting="receiptPrinterName" type="text" placeholder="Test-P Receipt">
+                        </label>
+                        <label>Preparation printer name
+                            <input data-setting="prepPrinterName" type="text" placeholder="Test-P Preparation">
+                        </label>
+                    </div>
+                </details>
+                <details class="panel sub">
+                    <summary><span class="chevron"></span><span class="title">UrbanPiper webhook</span><span class="count">local only</span></summary>
+                    <div class="body">
+                        <label>ngrok URL (optional; on localhost only, sets web.base.url)
+                            <input data-setting="ngrokUrl" type="url" placeholder="https://xxxx.ngrok-free.app">
+                        </label>
+                    </div>
+                </details>
+                <details class="panel sub">
+                    <summary><span class="chevron"></span><span class="title">UrbanPiper US</span><span class="count">up_us_stores</span></summary>
+                    <div class="body">
+                        <label>Username
+                            <input data-setting="upUsUsername" type="text" autocomplete="off">
+                        </label>
+                        <label>API key
+                            <input data-setting="upUsApiKey" type="password" autocomplete="off">
+                        </label>
+                        <label>Store id, Restaurant
+                            <input data-setting="upUsStorePrimary" type="text" autocomplete="off">
+                        </label>
+                        <label>Store id, Furniture Shop
+                            <input data-setting="upUsStoreSecondary" type="text" autocomplete="off">
+                        </label>
+                    </div>
+                </details>
+                <details class="panel sub">
+                    <summary><span class="chevron"></span><span class="title">UrbanPiper India</span><span class="count">up_in_store</span></summary>
+                    <div class="body">
+                        <label>Username
+                            <input data-setting="upInUsername" type="text" autocomplete="off">
+                        </label>
+                        <label>API key
+                            <input data-setting="upInApiKey" type="password" autocomplete="off">
+                        </label>
+                        <label>Store id, IN Restaurant
+                            <input data-setting="upInStoreId" type="text" autocomplete="off">
+                        </label>
+                    </div>
+                </details>
+                <details class="panel sub">
+                    <summary><span class="chevron"></span><span class="title">Razorpay</span><span class="count">in_razorpay</span></summary>
+                    <div class="body">
+                        <label>Username
+                            <input data-setting="razorpayUsername" type="text" autocomplete="off">
+                        </label>
+                        <label>Device serial (TID)
+                            <input data-setting="razorpayTid" type="text" autocomplete="off">
+                        </label>
+                        <label>API key
+                            <input data-setting="razorpayApiKey" type="password" autocomplete="off">
+                        </label>
+                    </div>
+                </details>
+                <details class="panel sub">
+                    <summary><span class="chevron"></span><span class="title">Pine Labs</span><span class="count">in_pine_labs</span></summary>
+                    <div class="body">
+                        <label>Merchant
+                            <input data-setting="pineLabsMerchant" type="text" autocomplete="off">
+                        </label>
+                        <label>Store
+                            <input data-setting="pineLabsStore" type="text" autocomplete="off">
+                        </label>
+                        <label>Client
+                            <input data-setting="pineLabsClient" type="text" autocomplete="off">
+                        </label>
+                        <label>Security token
+                            <input data-setting="pineLabsSecurityToken" type="password" autocomplete="off">
+                        </label>
+                    </div>
+                </details>
+            </div>
+        </details>
+
+        <button id="load" type="button" disabled>Load 0 selected</button>
+    </main>
+
+    <ol id="log" hidden></ol>
+
+    <script type="module" src="popup.js"></script>
+</body>
+</html>

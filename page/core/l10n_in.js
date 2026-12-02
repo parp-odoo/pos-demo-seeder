@@ -1,0 +1,100 @@
+// The Indian demo company (base.demo_company_in), created by the l10n_in
+// demo data when l10n_in_pos is installed on a demo database.
+
+export const IN_CONFIGS = ['IN Furniture Shop', 'IN Restaurant', 'IN Kiosk'];
+
+export class IndianCompany {
+    /**
+     * A context bound to base.demo_company_in, or null (with a skip line) when
+     * the company does not exist.
+     * @param {import('./context.js').LoadContext} ctx
+     */
+    static async open(ctx) {
+        const companyId = await ctx.odoo.ref('base.demo_company_in');
+        if (!companyId) {
+            ctx.skip('base.demo_company_in not found: the l10n_in demo data is not loaded.');
+            return null;
+        }
+        return new IndianCompany(ctx.withCompany(companyId));
+    }
+
+    constructor(ctx) {
+        this.ctx = ctx;
+    }
+
+    get odoo() {
+        return this.ctx.odoo;
+    }
+
+    /**
+     * Find the config by name, or build it with Odoo's public onboarding
+     * scenario (the loaders behind the POS dashboard buttons) and rename it.
+     * Returns { id, created }.
+     */
+    async getOrCreateScenarioConfig(name, scenario, createdName) {
+        const { ctx, odoo } = this;
+        const existing = await ctx.findConfig(name);
+        if (existing) {
+            ctx.info(`POS "${name}" already exists (id ${existing}).`);
+            return { id: existing, created: false };
+        }
+        const result = await odoo.call('pos.config', scenario, []);
+        let id = result && result.config_id;
+        if (!id) {
+            [id] = await odoo.search('pos.config', [['name', '=', createdName], ['company_id', '=', odoo.companyId]], {
+                limit: 1, order: 'id desc',
+            });
+        }
+        if (!id) {
+            ctx.warn(`${scenario} did not create a configuration.`);
+            return { id: false, created: false };
+        }
+        await odoo.write('pos.config', [id], { name });
+        ctx.ok(`Created POS "${name}" with ${scenario} (id ${id}).`);
+        return { id, created: true };
+    }
+
+    async upsertPrepDisplay(configIds) {
+        const { ctx, odoo } = this;
+        const model = await ctx.prepDisplayModel();
+        if (!model) {
+            ctx.skip('No preparation display model in this database; no IN preparation display.');
+            return;
+        }
+        const name = 'IN Preparation Display';
+        const [displayId] = await odoo.search(model, [['name', '=', name], ['company_id', '=', odoo.companyId]], { limit: 1 });
+        const values = { pos_config_ids: [[6, 0, configIds]] };
+        await ctx.upsert(model, displayId, displayId ? values : { name, company_id: odoo.companyId, ...values },
+            `preparation display "${name}"`);
+    }
+
+    /** Create or update a payment terminal method and link it to the IN configs. */
+    async upsertTerminal(name, values) {
+        const { ctx, odoo } = this;
+        const configIds = await odoo.search('pos.config', [['name', 'in', IN_CONFIGS], ['company_id', '=', odoo.companyId]]);
+        if (!configIds.length) {
+            ctx.skip('No IN configuration: load "IN Company shops" first.');
+            return;
+        }
+        const [journalId] = await odoo.search('account.journal', [
+            ['type', '=', 'bank'], ['currency_id', '=', false], ['company_id', '=', odoo.companyId],
+        ], { limit: 1 });
+        if (!journalId) {
+            throw new Error('No bank journal in the IN company. Install the chart of accounts or create a bank journal.');
+        }
+        const known = await ctx.knownValues('pos.payment.method', {
+            name,
+            type: 'bank',
+            company_id: odoo.companyId,
+            journal_id: journalId,
+            payment_method_type: 'terminal',
+            ...values,
+        });
+        const [existing] = await odoo.search('pos.payment.method', [
+            ['name', '=', name], ['company_id', '=', odoo.companyId],
+        ], { limit: 1 });
+        const methodId = await ctx.upsert('pos.payment.method', existing, known, `payment method "${name}"`);
+        await odoo.write('pos.config', configIds, { payment_method_ids: [[4, methodId]] });
+        ctx.ok(`"${name}" linked to ${await ctx.configNames(configIds)}.`);
+    }
+}

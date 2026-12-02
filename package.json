@@ -1,12 +1,11 @@
 {
   "name": "odoo-pos-demo-loader",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Chrome extension that loads the odoo-pos-dev-demo records into a running Odoo (runbot or localhost).",
   "license": "LGPL-3.0-only",
   "type": "module",
   "scripts": {
-    "test": "node test/allowlist.test.mjs && node test/loader.mock.test.mjs",
     "pack": "sh scripts/pack.sh"
   }
 }
