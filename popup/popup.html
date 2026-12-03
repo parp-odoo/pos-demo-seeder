@@ -7,8 +7,13 @@
 </head>
 <body>
     <header>
-        <h1>Odoo POS Demo Loader</h1>
-        <div id="session" class="muted">Connecting…</div>
+        <div class="heading">
+            <h1>Odoo POS Demo Loader</h1>
+            <div id="session" class="muted">Connecting…</div>
+        </div>
+        <button id="settings-toggle" class="icon-button" type="button" title="Credentials" aria-label="Credentials" aria-pressed="false" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.5 7.5 0 0 0 .05-.94 7.5 7.5 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.5 7.5 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg>
+        </button>
     </header>
 
     <div id="blocked" class="banner error" hidden></div>
@@ -16,9 +21,10 @@
     <main id="main" hidden>
         <section id="groups"></section>
 
-        <!-- Every [data-setting] field is saved in chrome.storage.local and passed to run(). -->
-        <details id="credentials" class="panel">
-            <summary><span class="chevron"></span><span class="title">Credentials</span></summary>
+        <!-- Every [data-setting] field is saved in chrome.storage.local and passed to run().
+             Shown instead of the records by the gear button. -->
+        <section id="credentials" hidden>
+            <h2>Credentials</h2>
             <div class="body">
                 <p class="muted">Use test credentials only: they are kept in this browser profile (chrome.storage.local). Empty printer fields use the placeholder.</p>
                 <details class="panel sub">
@@ -106,12 +112,23 @@
                     </div>
                 </details>
             </div>
-        </details>
+        </section>
 
-        <button id="load" type="button" disabled>Load 0 selected</button>
+        <button id="load" type="button" disabled>
+            <span class="fill" aria-hidden="true"></span>
+            <span class="label">Load 0 selected</span>
+        </button>
     </main>
 
-    <ol id="log" hidden></ol>
+    <details id="logs" class="panel" open hidden>
+        <summary>
+            <span class="chevron"></span><span class="title">Logs</span><span id="log-count" class="count"></span>
+            <button id="copy-logs" class="icon-button" type="button" title="Copy logs" aria-label="Copy logs">
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1Zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Zm0 16H8V7h11v14Z"/></svg>
+            </button>
+        </summary>
+        <div id="log" class="body"></div>
+    </details>
 
     <script type="module" src="popup.js"></script>
 </body>

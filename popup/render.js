@@ -1,4 +1,5 @@
-// DOM rendering: one accordion section per addon, a toggle switch per record.
+// DOM rendering: one accordion section per addon, a toggle switch per record,
+// the progress of the load button and the log tiles.
 
 const $ = (id) => document.getElementById(id);
 
@@ -30,17 +31,13 @@ export function checkedIds() {
     return switches().filter((box) => box.checked).map((box) => box.dataset.recipe);
 }
 
-/** Selected records that will install modules first. */
-export function selectedInstalls(recipes) {
-    const ids = new Set(selectedIds());
-    return [...new Set(recipes.filter((recipe) => ids.has(recipe.id)).flatMap((recipe) => recipe.toInstall))];
-}
-
 /** Update the load button, the group switches and the n/m counters. */
 export function refresh() {
     const count = selectedIds().length;
-    $('load').textContent = `Load ${count} selected`;
-    $('load').disabled = count === 0;
+    if (!$('load').classList.contains('running')) {
+        $('load').querySelector('.label').textContent = `Load ${count} selected`;
+        $('load').disabled = count === 0;
+    }
     for (const all of document.querySelectorAll('input[data-group-all]')) {
         const group = all.dataset.groupAll;
         const boxes = switches().filter((box) => box.dataset.group === group && !box.disabled);
@@ -120,11 +117,100 @@ export function renderRecipes(recipes, saved, onChange) {
     refresh();
 }
 
-export function showLogs(lines) {
-    const list = $('log');
-    list.replaceChildren(...lines.map(({ level, message }) => el('li', level, level === 'header' ? `▶ ${message}` : message)));
-    list.hidden = false;
-    list.scrollTop = list.scrollHeight;
+// ---- Load button progress ----
+
+/** Turn the load button into a progress bar (wave fill up to percent, current task). */
+export function setProgress(percent, task) {
+    const button = $('load');
+    button.classList.add('running');
+    button.disabled = true;
+    button.style.setProperty('--progress', `${percent}%`);
+    button.querySelector('.label').textContent = `(${percent} %) ${task || 'Loading…'}`;
+    button.setAttribute('aria-valuenow', String(percent));
+}
+
+export function endProgress() {
+    const button = $('load');
+    button.classList.remove('running');
+    button.style.removeProperty('--progress');
+    button.removeAttribute('aria-valuenow');
+    refresh();
+}
+
+// ---- Logs: one collapsible tile per record ----
+
+let shownLines = [];
+
+/** Lines before the first record, one tile per record header, and the closing lines. */
+function groupLines(lines) {
+    const intro = [];
+    const tiles = [];
+    const footer = [];
+    for (const line of lines) {
+        if (line.level === 'header') {
+            tiles.push({ header: line, lines: [] });
+        } else if (line.level === 'summary' || line.level === 'done') {
+            footer.push(line);
+        } else if (tiles.length) {
+            tiles[tiles.length - 1].lines.push(line);
+        } else {
+            intro.push(line);
+        }
+    }
+    return { intro, tiles, footer };
+}
+
+function tileStatus(tile) {
+    const levels = new Set(tile.lines.map((line) => line.level));
+    if (levels.has('error')) return 'error';
+    if (levels.has('warn')) return 'warn';
+    return 'success';
+}
+
+function lineNode({ level, message }) {
+    return el('div', `line ${level}`, message);
+}
+
+/**
+ * Show the log. A tile is open when it has a warning or an error, or when it
+ * is the record running now; tiles the user opened or closed stay that way.
+ */
+export function showLogs(lines, { running = false } = {}) {
+    shownLines = lines;
+    const { intro, tiles, footer } = groupLines(lines);
+    const previous = new Map([...$('log').querySelectorAll('details.tile')]
+        .filter((tile) => tile.dataset.touched)
+        .map((tile) => [tile.dataset.key, tile.open]));
+    const nodes = intro.map(lineNode);
+    tiles.forEach((tile, index) => {
+        const status = tileStatus(tile);
+        const key = `${index}:${tile.header.message.replace(/ \(\d+\.\d s, .*\)$/, '')}`;
+        const node = el('details', `tile ${status}`);
+        node.dataset.key = key;
+        const current = running && index === tiles.length - 1;
+        node.open = previous.has(key) ? previous.get(key) : status !== 'success' || current;
+        if (previous.has(key)) node.dataset.touched = '1';
+        const summary = el('summary');
+        // A click, not 'toggle': setting open from code fires 'toggle' too.
+        summary.addEventListener('click', () => { node.dataset.touched = '1'; });
+        summary.append(el('span', current ? 'dot running' : 'dot'), el('span', 'tile-title', tile.header.message),
+            el('span', 'tile-count', String(tile.lines.length)));
+        node.append(summary, ...tile.lines.map(lineNode));
+        nodes.push(node);
+    });
+    nodes.push(...footer.map(lineNode));
+    $('log').replaceChildren(...nodes);
+    const problems = tiles.filter((tile) => tileStatus(tile) !== 'success').length;
+    $('log-count').textContent = tiles.length
+        ? `${tiles.length} record${tiles.length === 1 ? '' : 's'}${problems ? `, ${problems} to check` : ''}`
+        : '';
+    $('logs').hidden = false;
+    $('log').scrollTop = $('log').scrollHeight;
+}
+
+/** The log as plain text, for the copy button. */
+export function logsAsText() {
+    return shownLines.map(({ level, message }) => (level === 'header' ? `▶ ${message}` : message)).join('\n');
 }
 
 export function showBlocked(message) {

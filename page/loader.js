@@ -3,6 +3,7 @@
 // logged-in Odoo session.
 import { LoadContext, PRELOAD_XMLIDS } from './core/context.js';
 import { guard } from './core/guard.js';
+import { Progress } from './core/progress.js';
 import { currentCompanyId, currentCompanyName, rpcCount } from './core/rpc.js';
 import { GROUPS } from './recipes/index.js';
 
@@ -117,6 +118,7 @@ export class DemoLoader {
             return false;
         }
         ctx.info(`Installing ${state.toInstall.join(', ')}, this can take a few minutes…`);
+        ctx.step(`Installing ${state.toInstall.join(', ')} (a few minutes)…`);
         const start = mark();
         try {
             await ctx.odoo.installModules(state.toInstall);
@@ -131,16 +133,18 @@ export class DemoLoader {
     /**
      * Load the selected records, each in its own try/catch. Returns
      * [{ level, message }]; each header ends with the record's time and RPC
-     * calls, and a last line gives the totals.
+     * calls, and a last line gives the totals. With a runId, the progress
+     * (percent, current task, new log lines) is sent to the popup as it goes.
      */
-    async run(recipeIds, options = {}) {
+    async run(recipeIds, options = {}, runId = null) {
         const total = mark();
         const check = await guard();
         if (!check.ok) {
             return [{ level: 'error', message: check.reason }];
         }
         const filled = Object.entries(options).filter(([, value]) => value !== '' && value != null);
-        const ctx = new LoadContext({ odoo: check.odoo, opts: { ...DEFAULT_OPTS, ...Object.fromEntries(filled) } });
+        const progress = new Progress(runId);
+        const ctx = new LoadContext({ odoo: check.odoo, opts: { ...DEFAULT_OPTS, ...Object.fromEntries(filled) }, progress });
         const isAdmin = Boolean(check.session.is_admin || check.session.is_system);
 
         let states;
@@ -151,24 +155,31 @@ export class DemoLoader {
         };
         const wanted = new Set(recipeIds || []);
         const selected = RECIPES.filter(({ Recipe }) => wanted.has(Recipe.id));
+        progress.step('Reading the database…');
         await Promise.all([refreshStates(), ctx.odoo.resolve(PRELOAD_XMLIDS)]);
         const installs = isAdmin
             ? [...new Set(selected.flatMap(({ Recipe }) => this.runnable(ctx, Recipe, states.get(Recipe.id))?.toInstall || []))]
             : [];
-        if (installs.length && await this.installAll(ctx, installs)) {
-            await Promise.all([refreshStates(), ctx.odoo.resolve(PRELOAD_XMLIDS)]);
+        progress.total = selected.length + (installs.length ? 1 : 0);
+        if (installs.length) {
+            if (await this.installAll(ctx, installs)) {
+                await Promise.all([refreshStates(), ctx.odoo.resolve(PRELOAD_XMLIDS)]);
+            }
+            progress.advance();
         }
 
         for (const { Recipe } of selected) {
             const header = ctx.header(Recipe.label);
+            progress.step(`${Recipe.label}…`);
             const start = mark();
             try {
                 await this.runOne(ctx, Recipe, states.get(Recipe.id), isAdmin, refreshStates);
             } finally {
                 header.message = `${Recipe.label} (${since(start)})`;
+                progress.advance();
             }
         }
-        ctx.info(`Total: ${since(total)}.`);
+        ctx.log('summary', `Total: ${since(total)}.`);
         return ctx.logs;
     }
 
@@ -186,6 +197,7 @@ export class DemoLoader {
      */
     async installAll(ctx, names) {
         const header = ctx.header(`Installing ${names.join(', ')}`);
+        ctx.step(`Installing ${names.join(', ')} (a few minutes)…`);
         const start = mark();
         try {
             await ctx.odoo.installModules(names);

@@ -69,6 +69,7 @@ export class Printers {
                 useType: 'receipt',
                 cashdrawer: true,
             });
+            ctx.step('Adding the receipt printer to the configs…');
             await odoo.write('pos.config', configIds, { receipt_printer_ids: [[4, printerId]], ...drawer });
             ctx.ok(`Receipt printer linked to ${await ctx.configNames(configIds)}.`);
         } else if (configFields.epson_printer_ip) {
@@ -113,6 +114,7 @@ export class Printers {
         } else {
             ctx.skip(`pos.config.${flagField} does not exist in this version.`);
         }
+        ctx.step('Adding the preparation printer to the configs…');
         await odoo.write('pos.config', configIds, values);
         ctx.ok(`Preparation printer linked to ${await ctx.configNames(configIds)}.`);
     }

@@ -19,6 +19,8 @@ export const XMLIDS = {
     ],
 };
 
+import { Progress } from './progress.js';
+
 // XML ids most records use, resolved in one batch when a run starts.
 export const PRELOAD_XMLIDS = [
     ...XMLIDS.demoShopConfigs,
@@ -47,12 +49,14 @@ export class LoadContext {
      * @param {object} params.opts popup settings, with defaults applied
      * @param {Set<string>} [params.installed] installed module names
      * @param {{level: string, message: string}[]} [params.logs] shared log lines
+     * @param {Progress} [params.progress] live progress sent to the popup
      */
-    constructor({ odoo, opts, installed = new Set(), logs = [] }) {
+    constructor({ odoo, opts, installed = new Set(), logs = [], progress = new Progress() }) {
         this.odoo = odoo;
         this.opts = opts;
         this.installed = installed;
         this.logs = logs;
+        this.progress = progress;
     }
 
     /** Same run (options, logs), bound to another company. */
@@ -62,13 +66,21 @@ export class LoadContext {
             opts: this.opts,
             installed: this.installed,
             logs: this.logs,
+            progress: this.progress,
         });
     }
 
     // ---- logging ----
 
     log(level, message) {
-        this.logs.push({ level, message });
+        const entry = { level, message };
+        this.logs.push(entry);
+        this.progress.line(entry);
+    }
+
+    /** The task being executed now, shown on the popup's load button. */
+    step(task) {
+        this.progress.step(task);
     }
 
     /** Log a record header; returns the line so its timing can be added at the end. */
@@ -143,6 +155,7 @@ export class LoadContext {
 
     /** Write the record when id is set, create it otherwise. Returns the id. */
     async upsert(model, id, values, label) {
+        this.step(`${id ? 'Updating' : 'Creating'} ${label}…`);
         if (id) {
             await this.odoo.write(model, [id], values);
             this.info(`Updated ${label} (id ${id}).`);

@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Popup: **Credentials** moved behind a gear icon in the header; while loading,
+  the load button is a progress bar (wave fill, percent and the task running
+  now, sent live by the page); the log is a collapsible **Logs** panel with one
+  tile per record (open when it has a warning or an error) and a copy button.
 - Faster runs, measured with the new timings (about 0.2 s per call on runbot):
   - the modules of all selected records are installed in one go, before the
     records run: one registry reload instead of one per record;

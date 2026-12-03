@@ -3,9 +3,12 @@ import { isAllowedUrl } from '../allowlist.js';
 import { callLoader } from './inject.js';
 import { applySettings, loadState, saveState, settingFields, readSettings } from './state.js';
 import {
-    checkedIds, refresh, renderRecipes, selectedIds, selectedInstalls,
-    showBlocked, showLogs, showSession,
+    checkedIds, endProgress, logsAsText, refresh, renderRecipes, selectedIds,
+    setProgress, showBlocked, showLogs, showSession,
 } from './render.js';
+
+// Same value as PROGRESS_MESSAGE in page/core/progress.js.
+const PROGRESS_MESSAGE = 'pos-demo-progress';
 
 let tabId = null;
 let recipes = [];
@@ -14,24 +17,56 @@ function persist() {
     saveState({ selection: checkedIds() });
 }
 
+/** Run the selected records; the page reports its progress while it runs. */
 async function load() {
-    const button = document.getElementById('load');
-    button.disabled = true;
-    button.textContent = 'Loading…';
     persist();
-    const installs = selectedInstalls(recipes);
-    if (installs.length) {
-        showLogs([{ level: 'info', message: `Installing ${installs.join(', ')} first. This can take a few minutes: keep this popup open.` }]);
-    }
+    showSettings(false);
+    const runId = crypto.randomUUID();
+    const live = [];
+    const onProgress = (message, sender) => {
+        if (message?.type !== PROGRESS_MESSAGE || message.runId !== runId || sender.tab?.id !== tabId) return;
+        if (message.line) {
+            live.push(message.line);
+            showLogs(live, { running: true });
+        }
+        setProgress(message.percent, message.task);
+    };
+    chrome.runtime.onMessage.addListener(onProgress);
+    setProgress(0, 'Starting…');
     let lines;
     try {
-        lines = await callLoader(tabId, 'run', [selectedIds(), readSettings()]);
+        lines = await callLoader(tabId, 'run', [selectedIds(), readSettings(), runId]);
     } catch (error) {
-        lines = [{ level: 'error', message: error.message }];
+        lines = [...live, { level: 'error', message: error.message }];
+    } finally {
+        chrome.runtime.onMessage.removeListener(onProgress);
     }
     lines.push({ level: 'done', message: 'Done, reload the tab.' });
+    endProgress();
     showLogs(lines);
-    refresh();
+}
+
+/** The gear button: show the credentials instead of the records, or back. */
+function showSettings(show) {
+    document.body.classList.toggle('settings', show);
+    document.getElementById('credentials').hidden = !show;
+    document.getElementById('settings-toggle').setAttribute('aria-pressed', String(show));
+}
+
+async function copyLogs(event) {
+    event.preventDefault(); // inside <summary>: do not fold the panel
+    const button = event.currentTarget;
+    try {
+        await navigator.clipboard.writeText(logsAsText());
+        button.classList.add('copied');
+        button.title = 'Copied';
+    } catch {
+        button.title = 'Copy failed';
+    }
+    setTimeout(() => {
+        button.classList.remove('copied');
+        button.title = 'Copy logs';
+    }, 1500);
 }
 
 async function init() {
@@ -41,6 +76,10 @@ async function init() {
         field.addEventListener('change', persist);
     }
     document.getElementById('load').addEventListener('click', load);
+    document.getElementById('copy-logs').addEventListener('click', copyLogs);
+    document.getElementById('settings-toggle').addEventListener('click', () => {
+        showSettings(!document.body.classList.contains('settings'));
+    });
 
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || !tab.url || !isAllowedUrl(tab.url)) {
@@ -68,6 +107,7 @@ async function init() {
     }
     recipes = info.recipes;
     document.getElementById('main').hidden = false;
+    document.getElementById('settings-toggle').hidden = false;
     renderRecipes(recipes, saved, persist);
 }
 

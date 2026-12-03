@@ -58,7 +58,66 @@ h1 {
 }
 
 header {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
     margin-bottom: 10px;
+}
+
+header .heading {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Small square buttons: the gear (credentials) and the copy button (logs). */
+button.icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    flex: none;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+}
+
+button.icon-button:hover,
+button.icon-button[aria-pressed="true"] {
+    color: var(--fg);
+    background: var(--panel-hover);
+    border-color: var(--border);
+}
+
+button.icon-button[aria-pressed="true"] {
+    color: var(--accent);
+}
+
+button.icon-button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+button.icon-button.copied {
+    color: var(--ok);
+}
+
+/* Credentials view: replaces the records while the gear is pressed. */
+body.settings #groups,
+body.settings #load,
+body.settings #logs {
+    display: none;
+}
+
+#credentials h2 {
+    margin: 0 0 4px;
+    font-size: 14px;
+}
+
+#credentials > .body {
+    padding: 0;
 }
 
 .banner {
@@ -250,37 +309,183 @@ button:disabled {
     cursor: default;
 }
 
+/* ---- Load button: a progress bar while a run goes on ---- */
+
+#load {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+#load .label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#load .fill {
+    display: none;
+}
+
+#load.running,
+#load.running:disabled {
+    opacity: 1;
+    cursor: progress;
+    color: var(--fg);
+    background: var(--panel-bg);
+    box-shadow: inset 0 0 0 1px var(--accent);
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Water fill up to --progress, with a wavy front that keeps flowing. */
+#load.running .fill {
+    display: block;
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--progress, 0%);
+    min-width: 6px;
+    background: linear-gradient(180deg,
+        color-mix(in srgb, var(--accent) 55%, transparent),
+        color-mix(in srgb, var(--accent) 80%, transparent));
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#load.running .fill::before,
+#load.running .fill::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    height: calc(100% + 24px);
+    background: inherit;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='24'%3E%3Cpath d='M0 0h6c6 6 6 6 0 12c-6 6-6 6 0 12H0z'/%3E%3C/svg%3E") 0 0 / 12px 24px repeat-y;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='24'%3E%3Cpath d='M0 0h6c6 6 6 6 0 12c-6 6-6 6 0 12H0z'/%3E%3C/svg%3E") 0 0 / 12px 24px repeat-y;
+    animation: wave-flow 1.4s linear infinite;
+}
+
+#load.running .fill::before {
+    left: 100%;
+    width: 12px;
+}
+
+#load.running .fill::after {
+    left: calc(100% + 3px);
+    width: 12px;
+    opacity: 0.45;
+    animation-duration: 2.1s;
+    animation-direction: reverse;
+}
+
+@keyframes wave-flow {
+    from { transform: translateY(-24px); }
+    to { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #load.running .fill::before,
+    #load.running .fill::after {
+        animation: none;
+    }
+}
+
+/* ---- Logs: collapsible panel, one tile per record ---- */
+
+#logs {
+    margin-top: 10px;
+}
+
+#logs > summary .icon-button {
+    width: 24px;
+    height: 24px;
+}
+
 #log {
-    list-style: none;
-    margin: 10px 0 0;
-    padding: 8px;
     max-height: 260px;
     overflow: auto;
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    padding: 6px;
     font: 11px/1.45 ui-monospace, monospace;
 }
 
-#log li.header {
-    font-weight: 700;
-    margin-top: 4px;
+#log .line {
+    padding: 1px 2px;
+    overflow-wrap: anywhere;
 }
 
-#log li.success {
-    color: var(--ok);
-}
+#log .line.success { color: var(--ok); }
+#log .line.warn { color: var(--warn); }
+#log .line.error { color: var(--error); }
 
-#log li.warn {
-    color: var(--warn);
-}
-
-#log li.error {
-    color: var(--error);
-}
-
-#log li.done {
+#log .line.summary,
+#log .line.done {
     font-weight: 700;
     margin-top: 6px;
+}
+
+#log .tile {
+    margin: 0 0 4px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--ok);
+    border-radius: 5px;
+    background: var(--panel-bg);
+}
+
+#log .tile.warn { border-left-color: var(--warn); }
+#log .tile.error { border-left-color: var(--error); }
+
+#log .tile > summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 700;
+}
+
+#log .tile > summary::-webkit-details-marker {
+    display: none;
+}
+
+#log .tile > .line {
+    padding: 1px 8px;
+}
+
+#log .tile[open] > summary {
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2px;
+}
+
+#log .tile .tile-title {
+    flex: 1;
+    min-width: 0;
+}
+
+#log .tile .tile-count {
+    color: var(--muted);
+    font-weight: 400;
+}
+
+#log .dot {
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--ok);
+}
+
+#log .tile.warn .dot { background: var(--warn); }
+#log .tile.error .dot { background: var(--error); }
+
+#log .dot.running {
+    background: var(--accent);
+    animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    50% { opacity: 0.3; }
 }
 
 #credentials p {

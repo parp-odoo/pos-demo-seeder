@@ -38,6 +38,7 @@ export class IndianCompany {
             ctx.info(`POS "${name}" already exists (id ${existing}).`);
             return { id: existing, created: false };
         }
+        ctx.step(`Creating POS "${name}" (Odoo onboarding scenario)…`);
         const result = await this.runScenario(scenario);
         if (result === null) return { id: false, created: false };
         let id = result && result.config_id;

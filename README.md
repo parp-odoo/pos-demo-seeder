@@ -6,7 +6,7 @@ Load Odoo POS demo data into any runbot or local Odoo in one click, no addons to
 [![Release](https://img.shields.io/github/v/release/parp-odoo/pos-demo-seeder)](https://github.com/parp-odoo/pos-demo-seeder/releases/latest)
 [![License: LGPL-3.0](https://img.shields.io/badge/license-LGPL--3.0-blue)](LICENSE)
 
-<p align="center"><img src="docs/demo.gif" alt="pos-demo-seeder demo: open a section, switch records, load them and read the log" width="404"></p>
+<p align="center"><img src="docs/demo.gif" alt="pos-demo-seeder demo: open a section, switch records, open the credentials, load with the progress bar and read the log tiles" width="404"></p>
 
 ```sh
 git clone https://github.com/parp-odoo/pos-demo-seeder.git
@@ -25,8 +25,10 @@ those addons on the server**.
 
 Open an Odoo tab and click the toolbar icon. Each addon is a collapsible section (all
 closed when the popup opens), with a toggle per record and a toggle for the whole
-section. Press **Load N selected**: the popup shows what was created, updated or
-skipped, with the time and RPC calls of each record. Reload the tab afterwards.
+section. Press **Load N selected**: the button fills up as the records load and shows
+the task running now. The **Logs** panel lists one collapsible tile per record (with
+its time and RPC calls; tiles with a warning or an error open), and its copy button
+puts the whole log on the clipboard. Reload the tab afterwards.
 
 The icon is coloured only on tabs where the extension can run (localhost and runbot)
 and grey everywhere else.
@@ -50,8 +52,9 @@ and grey everywhere else.
 - `inspect()` returns the session (db, version, user, company, admin) and the records.
   A record is unavailable, with the reason listed, when a module it needs is not
   installed and cannot be installed by the record.
-- `run(ids, credentials)` loads each selected record in its own `try/catch` and returns
-  log lines.
+- `run(ids, credentials, runId)` loads each selected record in its own `try/catch`
+  and returns log lines; meanwhile it sends its progress (percent, current task, new
+  log lines) to the popup with `chrome.runtime.sendMessage`.
 - A record can list modules to **install** (`static install`). The modules of all
   selected records are installed together with `button_immediate_install`
   (administrators only) before the records run. On a demo database this also loads
@@ -71,7 +74,8 @@ and grey everywhere else.
 Saved in `chrome.storage.local`, together with the last selection. Empty printer fields
 use the defaults.
 
-**Credentials** replaces the addons' `.env` file. It has one collapsible sub-section per
+**Credentials**, behind the gear icon at the top of the popup, replaces the addons'
+`.env` file. It has one collapsible sub-section per
 type, labelled with the record that uses it:
 
 | Sub-section | Fields | Used by |

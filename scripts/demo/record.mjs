@@ -87,25 +87,31 @@ try {
     const clickSummary = (title) => run(`[...document.querySelectorAll('details.group > summary')]
         .find((summary) => summary.textContent.includes(${JSON.stringify(title)})).click()`);
 
-    await hold(1.6); //                                   all sections closed
+    await hold(1.4); //                                   all sections closed
     await clickSummary('Pos Demo');
     await sleep(350);
-    await hold(1.8); //                                   records with their toggles
+    await hold(1.6); //                                   records with their toggles
     await run(`document.querySelector('input[data-recipe="fast_payment"]').click()`);
     await sleep(250);
-    await hold(1.2); //                                   one record switched off
+    await hold(1.0); //                                   one record switched off
     await clickSummary('Restaurant Demo');
     await sleep(350);
-    await hold(1.6); //                                   exclusive accordion: Pos Demo closes
+    await hold(1.3); //                                   exclusive accordion: Pos Demo closes
     await clickSummary('Restaurant Demo');
-    await sleep(350);
+    await run(`document.getElementById('settings-toggle').click()`);
+    await sleep(300);
+    await hold(1.6); //                                   gear: the credentials
+    await run(`document.getElementById('settings-toggle').click()`);
+    await sleep(250);
     await run(`document.getElementById('load').click()`);
-    await sleep(150);
-    await hold(0.7); //                                   Loading…
-    await sleep(900);
-    await run(`window.scrollTo(0, document.body.scrollHeight)`);
+    for (let i = 0; i < 11; i++) { //                     wave progress and live log tiles
+        await sleep(160);
+        await hold(0.35);
+    }
+    await sleep(2500);
+    await run(`document.getElementById('log').scrollTop = 1e6; window.scrollTo(0, document.body.scrollHeight)`);
     await sleep(200);
-    await hold(3.2); //                                   the log
+    await hold(3.0); //                                   the log tiles, a warning tile open
 } finally {
     chrome.kill();
     server.close();
@@ -113,7 +119,7 @@ try {
 
 execFileSync('ffmpeg', [
     '-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(frames, 'f%04d.png'),
-    '-vf', `scale=${WIDTH}:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4`,
+    '-vf', `scale=${WIDTH}:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=256[p];[b][p]paletteuse=dither=bayer:bayer_scale=4`,
     '-loop', '0', output,
 ]);
 rmSync(frames, { recursive: true, force: true });
