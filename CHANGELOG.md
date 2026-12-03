@@ -4,18 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.6.0] - 2026-12-03
 
 ### Added
 
 - The log shows the time and number of RPC calls of each record in its header,
   of each module install, and in total, to see where a run spends its time.
-
-### Changed
-
 - Popup: a **Virtual Printer** button in the header opens the demo printer page
   beside the Odoo tab in Chrome's split view (Chrome 155+, else a new tab), like
   the `pos_extra_demo` debug menu, without its separate extension.
+
+### Changed
+
 - Popup: **Credentials** moved behind a gear icon in the header; while loading,
   the load button is a progress bar (wave fill, percent and the task running
   now, sent live by the page); the log is a collapsible **Logs** panel with one
@@ -105,6 +105,7 @@ First public release.
 - `npm run check` static checks and a CI workflow; contributing guide, issue and pull
   request templates, security policy; demo GIF and social preview image.
 
+[1.6.0]: https://github.com/parp-odoo/pos-demo-seeder/releases/tag/v1.6.0
 [1.5.0]: https://github.com/parp-odoo/pos-demo-seeder/releases/tag/v1.5.0
 [1.4.0]: https://github.com/parp-odoo/pos-demo-seeder/releases/tag/v1.4.0
 [1.3.0]: https://github.com/parp-odoo/pos-demo-seeder/releases/tag/v1.3.0

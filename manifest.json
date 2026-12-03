@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Odoo POS Demo Loader",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Load the odoo-pos-dev-demo records into a running Odoo (runbot or localhost) without installing the addons.",
   "icons": {
     "16": "icons/active-16.png",
