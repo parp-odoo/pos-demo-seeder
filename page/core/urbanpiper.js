@@ -22,7 +22,9 @@ export class UrbanPiper {
      * otherwise, so loading either record in any order ends with the store.
      */
     static async configureIndiaStore(ctx) {
-        if (!ctx.installed.has('l10n_in_pos_urban_piper')) return;
+        // Not listed by any record, so not in ctx.installed: ask the database.
+        const states = await ctx.odoo.moduleStates(['l10n_in_pos_urban_piper']);
+        if (states.get('l10n_in_pos_urban_piper') !== 'installed') return;
         const { opts } = ctx;
         if (!opts.upInUsername || !opts.upInApiKey || !opts.upInStoreId) {
             ctx.info('UrbanPiper India credentials are empty: no Indian UrbanPiper store.');

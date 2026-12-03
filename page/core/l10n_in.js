@@ -38,24 +38,8 @@ export class IndianCompany {
             ctx.info(`POS "${name}" already exists (id ${existing}).`);
             return { id: existing, created: false };
         }
-        let result;
-        try {
-            result = await odoo.call('pos.config', scenario, []);
-        } catch (error) {
-            // Some demo hooks of the scenario only work for the main company:
-            // pos_restaurant_appointment rewrites the main Restaurant config,
-            // which fails when it has an open session. A failed call is rolled
-            // back, so retry without the demo extras (config, floors and
-            // categories are still created; the shared demo products exist).
-            ctx.warn(`${scenario} failed (${error.message}); retrying without demo data.`);
-            try {
-                result = await odoo.call('pos.config', scenario, [], { with_demo_data: false });
-            } catch {
-                // 17.0 has no onboarding scenarios; 18.0 and the kiosk take no with_demo_data.
-                ctx.error(`${scenario} failed: ${error.message}`);
-                return { id: false, created: false };
-            }
-        }
+        const result = await this.runScenario(scenario);
+        if (result === null) return { id: false, created: false };
         let id = result && result.config_id;
         if (!id) {
             [id] = await odoo.search('pos.config', [['name', '=', createdName], ['company_id', '=', odoo.companyId]], {
@@ -67,8 +51,42 @@ export class IndianCompany {
             return { id: false, created: false };
         }
         await odoo.write('pos.config', [id], { name });
+        odoo._caches.names.set(id, name);
         ctx.ok(`Created POS "${name}" with ${scenario} (id ${id}).`);
         return { id, created: true };
+    }
+
+    /**
+     * Call the onboarding scenario; null when it fails. Some demo hooks only
+     * work for the main company: pos_restaurant_appointment rewrites the main
+     * Restaurant config, which fails when it has an open session. So the
+     * restaurant scenario goes without demo data first when that module is
+     * installed (config, floors and categories are still created; the shared
+     * demo products exist), and any failed call (rolled back) is retried the
+     * other way.
+     */
+    async runScenario(scenario) {
+        const { ctx, odoo } = this;
+        let withoutDemoFirst = false;
+        if (scenario === 'load_onboarding_restaurant_scenario') {
+            const states = await odoo.moduleStates(['pos_restaurant_appointment']);
+            withoutDemoFirst = states.get('pos_restaurant_appointment') === 'installed';
+        }
+        const attempts = withoutDemoFirst ? [{ with_demo_data: false }, {}] : [{}, { with_demo_data: false }];
+        let firstError = null;
+        for (const kwargs of attempts) {
+            try {
+                return await odoo.call('pos.config', scenario, [], kwargs);
+            } catch (error) {
+                firstError = firstError || error;
+                // 17.0 has no onboarding scenarios; 18.0 and the kiosk take no with_demo_data.
+                if (Object.keys(kwargs).length === 0 && !withoutDemoFirst) {
+                    ctx.warn(`${scenario} failed (${error.message}); retrying without demo data.`);
+                }
+            }
+        }
+        ctx.error(`${scenario} failed: ${firstError.message}`);
+        return null;
     }
 
     async upsertPrepDisplay(configIds) {

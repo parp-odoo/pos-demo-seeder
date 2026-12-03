@@ -4,6 +4,32 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The log shows the time and number of RPC calls of each record in its header,
+  of each module install, and in total, to see where a run spends its time.
+
+### Changed
+
+- Faster runs, measured with the new timings (about 0.2 s per call on runbot):
+  - the modules of all selected records are installed in one go, before the
+    records run: one registry reload instead of one per record;
+  - XML ids are resolved in batches and cached for the run, with the common
+    ones preloaded in one call; field definitions, model checks, config names
+    and the `ir.config_parameter` method are cached too;
+  - the four role employees are created in parallel;
+  - IN Restaurant goes straight to the scenario without demo data when
+    `pos_restaurant_appointment` is installed, instead of failing first.
+  On a mocked run of the Pos, Restaurant and HR records: 45 calls instead of 113.
+
+### Fixed
+
+- The UrbanPiper India store is set up again after IN Company shops and
+  UrbanPiper stores (US): the check for `l10n_in_pos_urban_piper` now asks
+  the database instead of the records' module list.
+
 ## [1.5.0] - 2026-12-02
 
 ### Changed

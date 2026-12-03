@@ -1,9 +1,9 @@
 // Odoo POS Demo Loader: page entry point. The popup imports this module into
 // the isolated world of the tab (see popup/inject.js), so fetch() reuses the
 // logged-in Odoo session.
-import { LoadContext } from './core/context.js';
+import { LoadContext, PRELOAD_XMLIDS } from './core/context.js';
 import { guard } from './core/guard.js';
-import { currentCompanyId, currentCompanyName } from './core/rpc.js';
+import { currentCompanyId, currentCompanyName, rpcCount } from './core/rpc.js';
 import { GROUPS } from './recipes/index.js';
 
 const DEFAULT_OPTS = {
@@ -11,6 +11,17 @@ const DEFAULT_OPTS = {
     receiptPrinterName: 'Test-P Receipt',
     prepPrinterName: 'Test-P Preparation',
 };
+
+/** Elapsed time and RPC calls since a start point: "12.4 s, 38 calls". */
+function since(start) {
+    const seconds = ((performance.now() - start.time) / 1000).toFixed(1);
+    const calls = rpcCount() - start.calls;
+    return `${seconds} s, ${calls} call${calls === 1 ? '' : 's'}`;
+}
+
+function mark() {
+    return { time: performance.now(), calls: rpcCount() };
+}
 
 const SETTING_LABELS = {
     razorpayUsername: 'Razorpay username',
@@ -106,18 +117,24 @@ export class DemoLoader {
             return false;
         }
         ctx.info(`Installing ${state.toInstall.join(', ')}, this can take a few minutes…`);
+        const start = mark();
         try {
             await ctx.odoo.installModules(state.toInstall);
         } catch (error) {
             ctx.error(`Install failed: ${error.message}`);
             return false;
         }
-        ctx.ok(`Installed ${state.toInstall.join(', ')}.`);
+        ctx.ok(`Installed ${state.toInstall.join(', ')} (${since(start)}).`);
         return true;
     }
 
-    /** Load the selected records, each in its own try/catch. Returns [{ level, message }]. */
+    /**
+     * Load the selected records, each in its own try/catch. Returns
+     * [{ level, message }]; each header ends with the record's time and RPC
+     * calls, and a last line gives the totals.
+     */
     async run(recipeIds, options = {}) {
+        const total = mark();
         const check = await guard();
         if (!check.ok) {
             return [{ level: 'error', message: check.reason }];
@@ -132,31 +149,75 @@ export class DemoLoader {
             states = new Map(recipes.map((state) => [state.id, state]));
             ctx.installed = installed;
         };
-        await refreshStates();
-
         const wanted = new Set(recipeIds || []);
-        for (const { Recipe } of RECIPES.filter(({ Recipe }) => wanted.has(Recipe.id))) {
-            ctx.header(Recipe.label);
-            const state = states.get(Recipe.id);
-            if (!state.available) {
-                ctx.skip(`missing module(s): ${state.missing.join(', ')}.`);
-                continue;
-            }
-            const missingSettings = Recipe.settings.filter((key) => !ctx.opts[key]);
-            if (missingSettings.length) {
-                ctx.skip(`fill in ${missingSettings.map((key) => SETTING_LABELS[key] || key).join(', ')} in Credentials.`);
-                continue;
-            }
-            if (state.toInstall.length) {
-                if (!(await this.installFor(ctx, state, isAdmin))) continue;
-                await refreshStates();
-            }
+        const selected = RECIPES.filter(({ Recipe }) => wanted.has(Recipe.id));
+        await Promise.all([refreshStates(), ctx.odoo.resolve(PRELOAD_XMLIDS)]);
+        const installs = isAdmin
+            ? [...new Set(selected.flatMap(({ Recipe }) => this.runnable(ctx, Recipe, states.get(Recipe.id))?.toInstall || []))]
+            : [];
+        if (installs.length && await this.installAll(ctx, installs)) {
+            await Promise.all([refreshStates(), ctx.odoo.resolve(PRELOAD_XMLIDS)]);
+        }
+
+        for (const { Recipe } of selected) {
+            const header = ctx.header(Recipe.label);
+            const start = mark();
             try {
-                await new Recipe(ctx).run();
-            } catch (error) {
-                ctx.error(`Failed: ${error.message}`);
+                await this.runOne(ctx, Recipe, states.get(Recipe.id), isAdmin, refreshStates);
+            } finally {
+                header.message = `${Recipe.label} (${since(start)})`;
             }
         }
+        ctx.info(`Total: ${since(total)}.`);
         return ctx.logs;
+    }
+
+    /** The state of a record that will run (available, settings filled), or null. */
+    runnable(ctx, Recipe, state) {
+        if (!state.available) return null;
+        return Recipe.settings.every((key) => ctx.opts[key]) ? state : null;
+    }
+
+    /**
+     * Install the modules of every runnable record in one go: one registry
+     * reload instead of one per record. Returns true when something was
+     * installed. On failure the records install their own modules, which
+     * isolates the module that fails.
+     */
+    async installAll(ctx, names) {
+        const header = ctx.header(`Installing ${names.join(', ')}`);
+        const start = mark();
+        try {
+            await ctx.odoo.installModules(names);
+            ctx.ok(`Installed ${names.join(', ')}.`);
+            return true;
+        } catch (error) {
+            ctx.error(`Install failed (${error.message}); each record installs its own modules instead.`);
+            return false;
+        } finally {
+            header.message = `Installing ${names.join(', ')} (${since(start)})`;
+        }
+    }
+
+    /** One record: check modules and settings, install what it needs, run it. */
+    async runOne(ctx, Recipe, state, isAdmin, refreshStates) {
+        if (!state.available) {
+            ctx.skip(`missing module(s): ${state.missing.join(', ')}.`);
+            return;
+        }
+        const missingSettings = Recipe.settings.filter((key) => !ctx.opts[key]);
+        if (missingSettings.length) {
+            ctx.skip(`fill in ${missingSettings.map((key) => SETTING_LABELS[key] || key).join(', ')} in Credentials.`);
+            return;
+        }
+        if (state.toInstall.length) {
+            if (!(await this.installFor(ctx, state, isAdmin))) return;
+            await refreshStates();
+        }
+        try {
+            await new Recipe(ctx).run();
+        } catch (error) {
+            ctx.error(`Failed: ${error.message}`);
+        }
     }
 }

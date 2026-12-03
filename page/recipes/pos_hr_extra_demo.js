@@ -13,20 +13,19 @@ class EmployeesByRole extends Recipe {
     static description = 'Supervised, Restrictive, Cashier and Manager (barcode POS<NAME>); admin is also a manager.';
     static modules = ['pos_hr'];
 
-    /** Find each role employee by XML id, barcode or name; update or create it. */
+    /** Find each role employee by XML id, barcode or name; update or create it (the four in parallel). */
     async upsertEmployees(companyId) {
         const { ctx } = this;
-        const employees = {};
-        for (const name of ROLES) {
+        const ids = await Promise.all(ROLES.map(async (name) => {
             const barcode = `POS${name.toUpperCase()}`;
             let id = await ctx.findRecord('hr.employee', `pos_hr_extra_demo.employee_${name.toLowerCase()}`,
                 [['barcode', '=', barcode]]);
             if (!id) {
                 id = await ctx.findRecord('hr.employee', null, [['name', '=', name], ['company_id', '=', companyId]]);
             }
-            employees[name] = await ctx.upsert('hr.employee', id, { name, company_id: companyId, barcode }, `employee "${name}"`);
-        }
-        return employees;
+            return ctx.upsert('hr.employee', id, { name, company_id: companyId, barcode }, `employee "${name}"`);
+        }));
+        return Object.fromEntries(ROLES.map((name, index) => [name, ids[index]]));
     }
 
     /** Role fields: 19.0+ supervised/restrictive/cashier/manager, 18.0 basic/advanced. */

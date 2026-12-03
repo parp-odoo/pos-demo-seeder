@@ -19,6 +19,24 @@ export const XMLIDS = {
     ],
 };
 
+// XML ids most records use, resolved in one batch when a run starts.
+export const PRELOAD_XMLIDS = [
+    ...XMLIDS.demoShopConfigs,
+    ...XMLIDS.restaurantConfigs,
+    ...XMLIDS.prepCategories,
+    'point_of_sale.group_pos_user',
+    'base.user_demo',
+    'base.USD',
+    'base.EUR',
+    'base.demo_company_in',
+    'hr.employee_admin',
+    'payment.payment_provider_demo',
+    'pos_extra_demo.receipt_printer_001',
+    'pos_restaurant_extra_demo.prep_printer_001',
+    ...['supervised', 'restrictive', 'cashier', 'manager'].map((role) => `pos_hr_extra_demo.employee_${role}`),
+    ...['ubereats', 'doordash', 'justeat', 'zomato', 'swiggy'].map((code) => `pos_urban_piper.pos_delivery_provider_${code}`),
+];
+
 // pos_enterprise (master) or pos_preparation_display (older versions).
 export const PREP_DISPLAY_MODELS = ['pos.prep.display', 'pos_preparation_display.display'];
 
@@ -53,8 +71,10 @@ export class LoadContext {
         this.logs.push({ level, message });
     }
 
+    /** Log a record header; returns the line so its timing can be added at the end. */
     header(message) {
         this.log('header', message);
+        return this.logs[this.logs.length - 1];
     }
 
     info(message) {
@@ -97,10 +117,16 @@ export class LoadContext {
         return id || false;
     }
 
+    /** Config names for the log, read once per run (configs renamed by a run are read after the rename). */
     async configNames(ids) {
         if (!ids.length) return '(none)';
-        const rows = await this.odoo.read('pos.config', ids, ['name']);
-        return rows.map((row) => row.name).join(', ');
+        const names = this.odoo._caches.names;
+        const unknown = ids.filter((id) => !names.has(id));
+        if (unknown.length) {
+            const rows = await this.odoo.read('pos.config', unknown, ['name']);
+            for (const row of rows) names.set(row.id, row.name);
+        }
+        return ids.map((id) => names.get(id) || `#${id}`).join(', ');
     }
 
     // ---- records ----

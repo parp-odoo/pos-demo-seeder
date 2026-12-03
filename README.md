@@ -26,7 +26,7 @@ those addons on the server**.
 Open an Odoo tab and click the toolbar icon. Each addon is a collapsible section (all
 closed when the popup opens), with a toggle per record and a toggle for the whole
 section. Press **Load N selected**: the popup shows what was created, updated or
-skipped. Reload the tab afterwards.
+skipped, with the time and RPC calls of each record. Reload the tab afterwards.
 
 The icon is coloured only on tabs where the extension can run (localhost and runbot)
 and grey everywhere else.
@@ -52,10 +52,11 @@ and grey everywhere else.
   installed and cannot be installed by the record.
 - `run(ids, credentials)` loads each selected record in its own `try/catch` and returns
   log lines.
-- A record can list modules to **install** (`static install`). They are installed with
-  `button_immediate_install` (administrators only) right before the record runs. On a
-  demo database this also loads their demo data, for example the Indian demo company.
-  Installing can take a few minutes: keep the popup open.
+- A record can list modules to **install** (`static install`). The modules of all
+  selected records are installed together with `button_immediate_install`
+  (administrators only) before the records run. On a demo database this also loads
+  their demo data, for example the Indian demo company. Installing can take a few
+  minutes: keep the popup open.
 - Every record is idempotent: it is found by XML id (when the addon happens to be
   installed), name or barcode, updated if it exists and created otherwise.
 - Field names differ between Odoo versions, so the loader checks `fields_get` before

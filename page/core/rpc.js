@@ -22,6 +22,11 @@ export async function jsonrpc(url, params) {
     return data.result;
 }
 
+/** Number of JSON-RPC calls made so far in this tab (for the timings in the log). */
+export function rpcCount() {
+    return rpcId;
+}
+
 /** create() and copy() return an id or a list of ids depending on the version. */
 export function firstId(value) {
     return Array.isArray(value) ? value[0] : value;
@@ -59,7 +64,8 @@ export class OdooClient {
             ...(session.user_context || {}),
             allowed_company_ids: this.companyId ? [this.companyId] : [],
         };
-        this._caches = caches || { fields: new Map(), models: new Map() };
+        // Per run, shared by withCompany(): promises, so concurrent callers share one call.
+        this._caches = caches || { fields: new Map(), models: new Map(), refs: new Map(), names: new Map() };
     }
 
     /** Same session, other company; caches are shared. */
@@ -67,10 +73,21 @@ export class OdooClient {
         return new OdooClient(this.session, companyId, this._caches);
     }
 
-    /** Forget fields and models, after installing modules. */
+    /** Forget fields, models and XML ids, after installing modules. */
     clearCaches() {
         this._caches.fields.clear();
         this._caches.models.clear();
+        this._caches.refs.clear();
+    }
+
+    /** Cached promise for key in cache, computed once by compute(). */
+    _cached(cache, key, compute) {
+        if (!cache.has(key)) {
+            const promise = compute();
+            cache.set(key, promise);
+            promise.catch(() => cache.delete(key));
+        }
+        return cache.get(key);
     }
 
     call(model, method, args = [], kwargs = {}) {
@@ -111,14 +128,10 @@ export class OdooClient {
         return this.call(model, 'write', [ids, values]);
     }
 
-    async fields(model) {
-        const cache = this._caches.fields;
-        if (!cache.has(model)) {
-            cache.set(model, await this.call(model, 'fields_get', [], {
-                attributes: ['type', 'relation', 'string', 'selection', 'store'],
-            }));
-        }
-        return cache.get(model);
+    fields(model) {
+        return this._cached(this._caches.fields, model, () => this.call(model, 'fields_get', [], {
+            attributes: ['type', 'relation', 'string', 'selection', 'store'],
+        }));
     }
 
     async hasField(model, name) {
@@ -142,45 +155,72 @@ export class OdooClient {
         return Boolean(field && field.store !== false);
     }
 
-    async hasModel(model) {
-        const cache = this._caches.models;
-        if (!cache.has(model)) {
+    hasModel(model) {
+        return this._cached(this._caches.models, model, async () => {
             const ids = await this.search('ir.model', [['model', '=', model]], { limit: 1 });
-            cache.set(model, ids.length > 0);
-        }
-        return cache.get(model);
+            return ids.length > 0;
+        });
     }
 
     /** Resolve an XML id to a database id, or false if it is missing or deleted. */
     async ref(xmlid) {
-        const [module, name] = xmlid.split('.');
-        const rows = await this.searchRead(
-            'ir.model.data',
-            [['module', '=', module], ['name', '=', name]],
-            ['model', 'res_id'],
-            { limit: 1 },
-        );
-        if (!rows.length || !rows[0].res_id) {
-            return false;
-        }
-        const { model, res_id: resId } = rows[0];
-        if (!(await this.hasModel(model))) {
-            return false;
-        }
-        const ids = await this.search(model, [['id', '=', resId]], {
-            limit: 1,
-            context: { active_test: false },
-        });
-        return ids.length ? resId : false;
+        return (await this.resolve([xmlid])).get(xmlid);
     }
 
+    /** Database ids of the XML ids that exist, in order. */
     async refs(xmlids) {
-        const ids = [];
-        for (const xmlid of xmlids) {
-            const id = await this.ref(xmlid);
-            if (id) ids.push(id);
+        const resolved = await this.resolve(xmlids);
+        return xmlids.map((xmlid) => resolved.get(xmlid)).filter(Boolean);
+    }
+
+    /**
+     * Map xmlid -> id or false. The XML ids not cached yet cost one
+     * ir.model.data read plus one existence search per model, in parallel.
+     */
+    async resolve(xmlids) {
+        const cache = this._caches.refs;
+        const missing = [...new Set(xmlids)].filter((xmlid) => !cache.has(xmlid));
+        if (missing.length) {
+            const batch = this._resolveBatch(missing);
+            for (const xmlid of missing) {
+                cache.set(xmlid, batch.then((found) => found.get(xmlid) || false));
+            }
+            batch.catch(() => missing.forEach((xmlid) => cache.delete(xmlid)));
         }
-        return ids;
+        const ids = await Promise.all(xmlids.map((xmlid) => cache.get(xmlid)));
+        return new Map(xmlids.map((xmlid, index) => [xmlid, ids[index]]));
+    }
+
+    async _resolveBatch(xmlids) {
+        const pairs = xmlids.map((xmlid) => xmlid.split('.'));
+        const rows = await this.searchRead('ir.model.data', [
+            ['module', 'in', [...new Set(pairs.map(([module]) => module))]],
+            ['name', 'in', [...new Set(pairs.map(([, name]) => name))]],
+        ], ['module', 'name', 'model', 'res_id']);
+        const wanted = new Set(xmlids);
+        const byModel = new Map();
+        for (const row of rows) {
+            const xmlid = `${row.module}.${row.name}`;
+            if (!wanted.has(xmlid) || !row.res_id) continue;
+            if (!byModel.has(row.model)) byModel.set(row.model, []);
+            byModel.get(row.model).push([xmlid, row.res_id]);
+        }
+        const found = new Map();
+        await Promise.all([...byModel].map(async ([model, entries]) => {
+            let existing;
+            try {
+                // Also checks the model is loaded: a search on an unknown model fails.
+                existing = new Set(await this.search(model, [['id', 'in', entries.map(([, id]) => id)]], {
+                    context: { active_test: false },
+                }));
+            } catch {
+                return;
+            }
+            for (const [xmlid, id] of entries) {
+                if (existing.has(id)) found.set(xmlid, id);
+            }
+        }));
+        return found;
     }
 
     /** Map module name -> state, for the modules that exist in this database. */
@@ -201,10 +241,16 @@ export class OdooClient {
 
     /** ir.config_parameter: set_str (master) or set_param (older versions). */
     async setParam(key, value) {
+        if (this._caches.paramMethod) {
+            await this.call('ir.config_parameter', this._caches.paramMethod, [key, value]);
+            return;
+        }
         try {
             await this.call('ir.config_parameter', 'set_str', [key, value]);
+            this._caches.paramMethod = 'set_str';
         } catch {
             await this.call('ir.config_parameter', 'set_param', [key, value]);
+            this._caches.paramMethod = 'set_param';
         }
     }
 }
