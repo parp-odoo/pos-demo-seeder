@@ -126,6 +126,13 @@ body.settings #logs {
     margin-bottom: 10px;
 }
 
+.banner.notice {
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    color: var(--fg);
+}
+
+.banner.notice.error,
 .banner.error {
     background: var(--banner-bg);
     color: var(--error);

@@ -30,6 +30,12 @@ the task running now. The **Logs** panel lists one collapsible tile per record (
 its time and RPC calls; tiles with a warning or an error open), and its copy button
 puts the whole log on the clipboard. Reload the tab afterwards.
 
+The printer button in the header opens the **virtual printer** page
+(`https://pos.stva.ovh/printer/test-p`, from the printer proxy in Credentials) beside
+the Odoo tab in Chrome's split view, like the Virtual Printer button of the
+`pos_extra_demo` debug menu, without its separate extension. Split view needs Chrome
+155 or later; older versions get a new tab.
+
 The icon is coloured only on tabs where the extension can run (localhost and runbot)
 and grey everywhere else.
 

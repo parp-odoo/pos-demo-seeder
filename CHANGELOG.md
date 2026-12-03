@@ -13,6 +13,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Popup: a **Virtual Printer** button in the header opens the demo printer page
+  beside the Odoo tab in Chrome's split view (Chrome 155+, else a new tab), like
+  the `pos_extra_demo` debug menu, without its separate extension.
 - Popup: **Credentials** moved behind a gear icon in the header; while loading,
   the load button is a progress bar (wave fill, percent and the task running
   now, sent live by the page); the log is a collapsible **Logs** panel with one

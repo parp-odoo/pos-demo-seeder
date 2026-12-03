@@ -1,6 +1,7 @@
 // Popup entry point: check the tab, inspect the database, render, load.
 import { isAllowedUrl } from '../allowlist.js';
 import { callLoader } from './inject.js';
+import { openVirtualPrinter, printerPageUrl } from './printer.js';
 import { applySettings, loadState, saveState, settingFields, readSettings } from './state.js';
 import {
     checkedIds, endProgress, logsAsText, refresh, renderRecipes, selectedIds,
@@ -53,6 +54,29 @@ function showSettings(show) {
     document.getElementById('settings-toggle').setAttribute('aria-pressed', String(show));
 }
 
+/** A short message under the header, for the Virtual Printer button. */
+function notice(message, isError = false) {
+    const node = document.getElementById('notice');
+    node.textContent = message;
+    node.classList.toggle('error', isError);
+    node.hidden = false;
+    clearTimeout(notice.timer);
+    notice.timer = setTimeout(() => { node.hidden = true; }, 5000);
+}
+
+async function virtualPrinter() {
+    const url = printerPageUrl(readSettings().printerIp);
+    if (!url) {
+        notice('The printer IP in Credentials > Printers is a plain address: there is no virtual printer page to open.', true);
+        return;
+    }
+    try {
+        notice(await openVirtualPrinter(tabId, url));
+    } catch (error) {
+        notice(`Could not open the virtual printer: ${error.message}`, true);
+    }
+}
+
 async function copyLogs(event) {
     event.preventDefault(); // inside <summary>: do not fold the panel
     const button = event.currentTarget;
@@ -77,6 +101,7 @@ async function init() {
     }
     document.getElementById('load').addEventListener('click', load);
     document.getElementById('copy-logs').addEventListener('click', copyLogs);
+    document.getElementById('virtual-printer').addEventListener('click', virtualPrinter);
     document.getElementById('settings-toggle').addEventListener('click', () => {
         showSettings(!document.body.classList.contains('settings'));
     });
@@ -88,6 +113,7 @@ async function init() {
         return;
     }
     tabId = tab.id;
+    document.getElementById('virtual-printer').hidden = false;
 
     let info;
     try {
